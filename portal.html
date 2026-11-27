@@ -342,6 +342,33 @@ function vNota(v,ap){ return v==null?'<span class="muted">—</span>':'<span sty
 function resumoSem(linhas){ var cr=0, soma=0, peso=0, feitas=0;
   linhas.forEach(function(x){ var t=x.t; if(!t.aprovado) return; feitas++; var c=x.d.creditos||0; cr+=c; var w=c||1; soma+=t.final*w; peso+=w; });
   return { creditos:cr, media:peso?soma/peso:null, feitas:feitas }; }
+/* v5.29: ensino técnico-profissional — avaliação por competências (QNQP / ANEP) */
+var EST_CP={sem:['Por avaliar','muted'],curso:['Em avaliação','info'],competente:['Competente','ok'],recuperacao:['Em recuperação','warn'],anc:['Ainda não competente','bad']};
+function nCurta(v){ return String(Math.round(v*10)/10).replace('.',','); }
+function notasCompetencias(e, L){
+  var tc=e.tecnico, sems=[1,2].filter(function(t){ return L.some(function(d){ return d.trimestres[t]; }); });
+  if(S.tri==null || (S.tri!=='curso' && sems.indexOf(S.tri)<0)) S.tri=tc?'curso':sems[sems.length-1];
+  var corpo;
+  if(S.tri==='curso' && tc){ var x=tc.resumo, anos={};
+    tc.modulos.forEach(function(m){ (anos[m.ano||0]=anos[m.ano||0]||[]).push(m); });
+    corpo='<div class="pt-g2"><div class="mini"><div class="l">Módulos competentes</div><div class="v">'+x.competentes+'<span class="muted" style="font-size:14px"> / '+x.modulos+'</span></div><div class="d">'+esc(tc.curso.nome)+'</div></div><div class="mini"><div class="l">Créditos</div><div class="v">'+x.creditos+'<span class="muted" style="font-size:14px"> / '+x.creditos_total+'</span></div><div class="d">'+x.horas+' horas concluídas</div></div></div>'+
+      '<div class="pt-it" style="margin-bottom:10px"><div class="tx"><b>Estágio profissional</b><small>'+esc(tc.estagio_nome)+(tc.estagio.local?' · '+esc(tc.estagio.local):'')+'</small></div>'+(x.apto?'<span class="pill ok">Apto para certificação</span>':'<span class="pill muted">'+x.faltam+' módulo(s) por concluir</span>')+'</div>'+
+      Object.keys(anos).sort().map(function(a){ return '<div class="sec-t">'+(+a?a+'º ano':'Módulos')+'</div><div class="lista">'+anos[a].map(function(m){ var st=EST_CP[m.estado]||EST_CP.sem;
+        return '<div class="pt-it"><div class="tx"><b>'+(m.codigo?'<span class="mono muted" style="font-size:12px">'+esc(m.codigo)+'</span> ':'')+esc(m.nome)+'</b><small>'+esc(m.tipo)+(m.horas?' · '+m.horas+' h':'')+(m.creditos?' · '+m.creditos+' créd.':'')+(m.nota!=null?' · '+nCurta(m.nota)+' valores':'')+'</small></div><span class="pill '+st[1]+'">'+st[0]+'</span></div>'; }).join('')+'</div>'; }).join('')+
+      '<p class="small muted" style="margin:10px 2px 0">'+esc(x.emissor)+'</p>';
+  } else {
+    var linhas=L.filter(function(d){ return d.trimestres[S.tri]; });
+    corpo=linhas.length?'<div class="lista">'+linhas.map(function(d){ var t=d.trimestres[S.tri], st=EST_CP[t.estado]||EST_CP.sem;
+      return '<div class="pt-it" style="align-items:flex-start"><div style="width:5px;align-self:stretch;border-radius:4px;background:'+esc(d.cor)+'"></div><div class="tx"><b>'+(d.codigo?'<span class="mono muted" style="font-size:12px">'+esc(d.codigo)+'</span> ':'')+esc(d.disciplina)+(d.creditos?' <span class="muted" style="font-weight:500;font-size:12.5px">· '+d.creditos+' créd.</span>':'')+'</b>'+
+        t.ras.map(function(r,i){ var f=r.reav||r.r; return '<small style="display:block">RA'+(i+1)+' · '+esc(r.nome)+': <b style="display:inline;font-size:12.5px;color:'+(f==='C'?'var(--ok)':f==='AC'?'var(--bad)':'var(--muted)')+'">'+(f==='C'?'Competente':f==='AC'?'Ainda não competente':'por avaliar')+'</b>'+(r.reav?' (reavaliação)':'')+'</small>'; }).join('')+
+        (t.obs?'<small style="display:block;margin-top:4px;color:var(--ink);font-style:italic">«'+esc(t.obs)+'»</small>':'')+'<div style="margin-top:6px"><span class="pill '+st[1]+'">'+st[0]+'</span></div></div>'+(t.nota!=null?'<div class="vl"><small>Classif.</small><b style="font-size:18px">'+nCurta(t.nota)+'</b></div>':'')+'</div>'; }).join('')+'</div>'
+      : vazio('grade','Ainda sem avaliações publicadas','Quando os formadores publicarem a avaliação dos módulos, aparece aqui.');
+  }
+  $('#pg').innerHTML='<div class="sec-t" style="margin-top:4px">Avaliação · '+esc(e.nome.split(' ')[0])+'</div>'+
+    '<div class="dias">'+(tc?'<button class="'+(S.tri==='curso'?'on':'')+'" data-tri="curso">Curso</button>':'')+sems.map(function(t){ return '<button class="'+(S.tri===t?'on':'')+'" data-tri="'+t+'">'+t+'º semestre</button>'; }).join('')+'</div>'+corpo+
+    '<p class="small muted" style="margin:12px 2px 0">Ensino técnico-profissional: cada resultado de aprendizagem é Competente ou Ainda não competente. Quem fica ainda não competente faz a reavaliação. O módulo fica concluído quando todos os resultados são Competentes. 1 crédito = 10 horas.</p>';
+  $$('[data-tri]').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-tri'); S.tri=v==='curso'?'curso':+v; pNotas(); }; });
+}
 function notasSemestrais(e, L){
   var ap=(S.d.escola.regras&&S.d.escola.regras.aprovacao)||10;
   var sems=[1,2].filter(function(t){ return L.some(function(d){ return d.trimestres[t]; }); });
@@ -661,6 +688,7 @@ function pRecibos(){
 function pNotas(){
   var e=educando(), L0=(e&&e.notas)||[], ap=(S.d.escola.regras&&S.d.escola.regras.aprovacao)||10;
   if(L0.length && L0.every(function(d){ return d.descritiva; })){ notasDescritivas(e,L0); return; }
+  if((L0.length && L0.every(function(d){ return d.competencias; })) || (e && e.tecnico && !L0.some(function(d){ return d.semestral && !d.competencias; }))){ notasCompetencias(e,L0.filter(function(d){ return d.competencias; })); return; }
   if(L0.length && L0.every(function(d){ return d.semestral; })){ notasSemestrais(e,L0); return; }
   L0=L0.filter(function(d){ return !d.semestral; });
   var L=L0.filter(function(d){ return !d.descritiva; });
