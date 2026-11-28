@@ -7,7 +7,7 @@
 <title>Nova palavra-passe · Gescolar</title>
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="gescolar.css">
 <style>
 body{background:var(--bg);margin:0}
@@ -37,6 +37,7 @@ body{background:var(--bg);margin:0}
 .ac-hint{font-size:12.5px;color:var(--muted);font-weight:500}
 </style>
 
+<link rel="stylesheet" href="identidade.css">
 </head>
 <body>
 <div class="ac">
@@ -61,10 +62,10 @@ try{ S.email=new URLSearchParams(location.search).get('email')||''; }catch(e){}
 
 function passo1(erro){
   clearInterval(S.timer);
-  $('#card').innerHTML='<h1>Criar uma nova palavra-passe</h1><p class="sub">Escreva o email da sua conta. Enviamos um código por SMS para o telemóvel registado.</p>'+
+  $('#card').innerHTML='<h1>Criar uma nova palavra-passe</h1><p class="sub">Escreva o email da sua conta. Enviamos um código por SMS para o telemóvel registado ou, se não for possível, para o seu email.</p>'+
     (erro?'<div class="ac-msg err">'+esc(erro)+'</div>':'')+
     '<form id="f1" novalidate><label class="field">Email<input class="inp" id="r-e" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" value="'+esc(S.email)+'" placeholder="direccao@escola.co.mz"></label>'+
-    '<button class="btn pri" id="b1" type="submit">Receber código por SMS</button></form>';
+    '<button class="btn pri" id="b1" type="submit">Receber código</button></form>';
   $('#f1').onsubmit=function(ev){ ev.preventDefault(); pedir(); };
   setTimeout(function(){ $('#r-e').focus(); },30);
 }
@@ -77,9 +78,9 @@ function pedir(reenviar){
   });
 }
 function passo2(erro, okMsg){
-  $('#card').innerHTML='<h1>Escreva o código e a nova palavra-passe</h1><p class="sub">Enviámos um SMS com 6 números para <b class="mono" style="color:var(--ink)">'+esc(S.destino)+'</b>.</p>'+
+  $('#card').innerHTML='<h1>Escreva o código e a nova palavra-passe</h1><p class="sub">Enviámos '+(S.destino.indexOf('@')>=0?'um email':'um SMS')+' com 6 números para <b class="mono" style="color:var(--ink)">'+esc(S.destino)+'</b>.</p>'+
     (erro?'<div class="ac-msg err">'+esc(erro)+'</div>':'')+(okMsg?'<div class="ac-msg ok">'+esc(okMsg)+'</div>':'')+
-    '<form id="f2" novalidate><label class="field">Código do SMS<input class="inp ac-cod" id="r-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······"></label>'+
+    '<form id="f2" novalidate><label class="field">Código recebido<input class="inp ac-cod" id="r-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······"></label>'+
     '<label class="field">Nova palavra-passe<input class="inp" id="r-p" type="password" autocomplete="new-password" minlength="8" placeholder="Pelo menos 8 caracteres"></label>'+
     '<label class="field">Repita a palavra-passe<input class="inp" id="r-p2" type="password" autocomplete="new-password"></label>'+
     '<label class="small" style="display:flex;gap:8px;align-items:center;margin:-4px 0 14px;color:var(--muted)"><input type="checkbox" id="r-ver"> Mostrar a palavra-passe</label>'+
@@ -98,7 +99,7 @@ function passo2(erro, okMsg){
 function msg(t){ var m=document.querySelector('.ac-msg'); if(m) m.remove(); $('#f2').insertAdjacentHTML('beforebegin','<div class="ac-msg err">'+esc(t)+'</div>'); }
 function guardar(){
   var c=($('#r-c').value||'').replace(/\D/g,''), p=$('#r-p').value, p2=$('#r-p2').value;
-  if(c.length!==6) return msg('Escreva os 6 números do SMS.');
+  if(c.length!==6) return msg('Escreva os 6 números do código.');
   if(p.length<8) return msg('A palavra-passe tem de ter pelo menos 8 caracteres.');
   if(p!==p2) return msg('As duas palavras-passe não são iguais.');
   var btn=$('#b2'); carregar(btn,true,' A guardar…');

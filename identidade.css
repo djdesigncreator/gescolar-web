@@ -1,0 +1,116 @@
+@charset "utf-8";
+/* ============================================================
+   Gescolar · identidade visual (v6.1) — a mesma da landing
+   Outfit nos títulos · cápsulas nos botões e menus · cantos redondos · fundo azul-claro suave
+   Carregado DEPOIS dos outros estilos em todas as páginas. Só muda o aspecto, nunca a lógica.
+   ============================================================ */
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap");
+
+:root{
+  --f-display:"Outfit",ui-sans-serif,system-ui,sans-serif;
+  --r:18px;
+  --gs-grad:radial-gradient(120% 80% at 50% 0%,#FFFFFF 0%,#EEF5FF 45%,#E4EEFF 75%,#ECE6FF 100%);
+  --gs-lav:#6D4AFF;
+}
+:root:not([data-theme="dark"]){ --bg:#F5F8FD; --line:#E1E8F2; --shadow:0 1px 2px rgba(14,27,46,.04),0 10px 30px -16px rgba(14,27,46,.22); }
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){ --gs-grad:linear-gradient(180deg,#0B1628,#08111F); } }
+:root[data-theme="dark"]{ --gs-grad:linear-gradient(180deg,#0B1628,#08111F); }
+
+h1,h2,h3,h4{font-family:var(--f-display);letter-spacing:-.02em}
+
+/* ---------- botões, campos e etiquetas ---------- */
+.btn{border-radius:999px;height:40px;padding:0 18px;font-family:var(--f-display);font-weight:600;letter-spacing:-.005em;transition:transform .15s,background .15s,border-color .15s,box-shadow .15s}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn.pri{box-shadow:0 8px 20px -10px rgba(10,100,220,.7)}
+.btn.sun{box-shadow:0 8px 20px -10px rgba(224,164,0,.8)}
+.btn.sm{border-radius:999px;height:32px;padding:0 12px}
+.inp,.sel{border-radius:12px;height:40px;padding:0 12px}
+textarea.inp{border-radius:14px}
+.icon-btn,.menu-btn{border-radius:999px}
+.search{border-radius:999px}
+.seg{border-radius:999px}
+.tag{border-radius:999px;padding:2px 10px}
+.eyebrow{font-family:var(--f-display);font-weight:600}
+
+/* ---------- cartões, tabelas e janelas ---------- */
+.card{border-radius:20px}
+.kpi .v{font-family:var(--f-display);font-weight:700;letter-spacing:-.03em}
+.ph h1{font-weight:700;font-size:28px}
+.card-h h3{font-weight:600;font-size:16px}
+th{background:transparent}
+.tbl-wrap{border-radius:0 0 20px 20px}
+.scrim{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.modal{border-radius:26px}
+.modal-h h3{font-weight:600;font-size:19px}
+.toast{border-radius:999px;padding:11px 18px}
+
+/* ---------- área da Direcção e Plataforma: menu lateral ---------- */
+.brand b{font-family:var(--f-display);font-weight:800}
+.school{border-radius:16px}
+.nav button{border-radius:999px;padding:9px 12px}
+.nav button.on{font-family:var(--f-display);font-weight:600}
+.nav button.on span:first-of-type{background:none!important}
+.top{padding-top:12px;padding-bottom:12px}
+.roles{border-radius:999px;padding:4px}
+.roles button{border-radius:999px;font-family:var(--f-display);font-weight:600}
+.page{gap:22px}
+.main{background:var(--gs-grad) fixed,var(--bg)}
+.chips label,.chips button{border-radius:999px}
+
+/* ---------- portal (famílias) e área do professor ---------- */
+.pt-top{background:linear-gradient(160deg,#0B2A4A 0%,#123F70 70%,#2A3E9E 100%);border-radius:0 0 28px 28px;padding-bottom:4px}
+.pt-logo{border-radius:14px}
+.pt-esc b{font-family:var(--f-display);font-weight:700}
+.pt-sair{border-radius:999px}
+.pt-tabs button{font-family:var(--f-display);font-weight:500;border-radius:999px 999px 0 0}
+.pt .pt-hero,.pt .saldo,.pt .mini,.pt .pt-it{border-radius:20px}
+.pt-hero b{font-family:var(--f-display);font-weight:700}
+.pt-nav{border-radius:24px 24px 0 0;box-shadow:0 -10px 30px -18px rgba(14,27,46,.35)}
+
+/* ---------- páginas de acesso (acesso, recuperar) ---------- */
+body:has(.ac){background:var(--gs-grad) fixed,var(--bg)}
+.ac-brand b{font-family:var(--f-display);font-weight:800}
+.ac-card{border-radius:28px;padding:30px 26px;box-shadow:0 2px 6px rgba(14,27,46,.04),0 30px 60px -30px rgba(14,27,46,.35)}
+.ac-card h1{font-weight:700;font-size:26px}
+.ac-tipo{border-radius:999px}
+.ac-tipo button{border-radius:999px;font-family:var(--f-display);font-weight:600}
+.ac-card .inp{height:50px;border-radius:14px}
+.ac-card .btn.pri{height:52px;border-radius:999px}
+.ac-msg{border-radius:14px}
+
+/* ---------- inscrição online (página com .capa) ---------- */
+body:has(.capa) .bloco{border-radius:24px}
+body:has(.capa) h1.tit,body:has(.capa) .cab .esc b,body:has(.capa) .sec,body:has(.capa) .fim h2{font-family:var(--f-display)}
+body:has(.capa) h1.tit{font-weight:700}
+body:has(.capa) .chip2{border-radius:999px}
+body:has(.capa) .met button{border-radius:18px}
+body:has(.capa) .btn.go{border-radius:999px}
+body:has(.capa) .field .inp,body:has(.capa) .field .sel{border-radius:14px}
+
+/* ---------- entrar e registar escola (#gs-reg) ---------- */
+html:has(#gs-reg),html:has(#gs-reg) body{background:#F5F8FD}
+#gs-reg{background:var(--gs-grad) fixed,#F5F8FD}
+#gs-reg .brand b,#gs-reg h2,#gs-reg .lvc b,#gs-reg .art h1{font-family:"Outfit",ui-sans-serif,system-ui,sans-serif}
+#gs-reg h2{font-weight:700;font-size:30px;letter-spacing:-.025em}
+#gs-reg h2 mark{background:none;-webkit-background-clip:text;background-clip:text;color:transparent;background-image:linear-gradient(90deg,#0A64DC,#6D4AFF)}
+#gs-reg .btn{border-radius:999px;height:48px;padding:0 22px;font-family:"Outfit",ui-sans-serif,system-ui,sans-serif;font-weight:600}
+#gs-reg .btn.pri{box-shadow:0 10px 24px -12px rgba(10,100,220,.75)}
+#gs-reg .inp{height:48px;border-radius:14px}
+#gs-reg .subd .inp{border-radius:14px 0 0 14px}
+#gs-reg .subd span{border-radius:0 14px 14px 0}
+#gs-reg .card{border-radius:26px;padding:24px;box-shadow:0 2px 6px rgba(14,27,46,.04),0 24px 50px -28px rgba(14,27,46,.3);border-color:rgba(14,27,46,.06)}
+#gs-reg .lvc{border-radius:22px;padding:18px}
+#gs-reg .lvc.on::after{border-radius:50%}
+#gs-reg .msg{border-radius:14px}
+#gs-reg .steps span b{font-family:"Outfit",ui-sans-serif,system-ui,sans-serif}
+/* entrar: o painel da esquerda fica como o topo da landing (claro, título grande com degradé) */
+#gs-reg .auth{background:transparent}
+#gs-reg .art{position:relative;overflow:hidden;margin:16px;border-radius:36px;background:radial-gradient(120% 90% at 30% 0%,#FFFFFF 0%,#EAF3FF 40%,#D9EAFF 72%,#E4DCFF 100%);color:#0B2A4A;border:1px solid rgba(10,100,220,.10)}
+#gs-reg .art .brand b{color:#0B2A4A} #gs-reg .art .brand b i{color:#E0A400} #gs-reg .art .brand small{color:#5A6A80}
+#gs-reg .art h1{font-weight:700;font-size:52px;letter-spacing:-.035em;line-height:1.02}
+#gs-reg .art h1 i{background:linear-gradient(90deg,#0A64DC,#6D4AFF);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0}
+#gs-reg .art p{color:#5A6A80;font-size:17px}
+#gs-reg .lv span{background:#fff;border:1px solid #E1E8F2;color:#0B2A4A;font-weight:600;box-shadow:0 1px 2px rgba(14,27,46,.04)}
+#gs-reg .art::after{content:"";position:absolute;right:-120px;bottom:-120px;width:340px;height:340px;border-radius:50%;border:1px solid rgba(109,74,255,.18);box-shadow:0 0 0 30px rgba(255,255,255,.25),0 0 0 60px rgba(109,74,255,.05);pointer-events:none}
+#gs-reg .form{background:transparent}
+@media (max-width:860px){#gs-reg .art{margin:10px;border-radius:28px}#gs-reg .art h1{font-size:36px}}
