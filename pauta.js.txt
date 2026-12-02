@@ -3,7 +3,7 @@
                                      ia: function(grelha, todas){ return Promise<{ok, erro, apreciacoes:{id:texto}, feitas, usados, limite}> } (opcional) })
    v5.9: cada estudante tem uma apreciação (grelha.obs[id]; na escolinha é a observação notas[id].o). O botão «Apreciações com IA» sugere-as.
    pauta = { turma:{nome}, disciplina:{nome,cor}, trimestre, estudantes:[{id,nome,numero}], grelha:{colunas,notas}, publicado, actualizado_por, regras:{aprovacao} }
-   Média do trimestre: MT = (2 x MACS + ACP) / 3 ; sem ACP, MT = MACS
+   Média do trimestre: MT = (2 x MACS + AT) / 3 ; sem AT, MT = MACS (v6.2: a coluna de tipo ACP mostra-se como AT, avaliação trimestral)
    v5.29: ensino técnico-profissional → avaliação por competências (C / AC por resultado de aprendizagem, reavaliação) */
 (function(){
 'use strict';
@@ -330,6 +330,7 @@ function montar(el, P, op){
   estilo(); op=op||{};
   var aprov = (P.regras && P.regras.aprovacao) || 10;
   var G = JSON.parse(JSON.stringify(P.grelha||{colunas:[],notas:{}}));
+  (G.colunas||[]).forEach(function(c){ if(c.tipo==='ACP' && c.nome==='ACP') c.nome='AT'; });
   G.notas = G.notas || {}; G.obs = G.obs || {};
   var pub = !!P.publicado, sujo=false, aGuardar=false, novas={};
   function marcarSujo(v){ sujo=v; var b=el.querySelector('[data-gp=save]'); if(b) b.textContent = 'Guardar'+(sujo?' *':''); if(op.sujo) op.sujo(sujo); }
@@ -342,7 +343,7 @@ function montar(el, P, op){
     el.innerHTML =
       '<div class="gp-top"><div><h3>'+esc(P.disciplina.nome)+' · '+esc(P.turma.nome)+'</h3><div class="gp-sub">'+TRI[P.trimestre]+' · '+P.estudantes.length+' estudantes'+(P.actualizado_por?' · última gravação: '+esc(P.actualizado_por):'')+'</div></div>'+
       '<div class="gp-acts">'+botaoIA(P,op)+'<button class="btn sm" type="button" data-gp="addacs"'+(cols.length>=10?' disabled':'')+'>+ ACS</button>'+
-      (cols.some(function(c){ return c.tipo==='ACP'; })?'':'<button class="btn sm" type="button" data-gp="addacp">+ ACP</button>')+
+      (cols.some(function(c){ return c.tipo==='ACP'; })?'':'<button class="btn sm" type="button" data-gp="addacp">+ AT</button>')+
       '<label class="gp-pub"><input type="checkbox" data-gp="pub"'+(pub?' checked':'')+'> Publicar às famílias</label>'+
       '<button class="btn" type="button" data-gp="print">Imprimir</button>'+
       '<button class="btn pri" type="button" data-gp="save">Guardar'+(sujo?' *':'')+'</button></div></div>'+
@@ -356,7 +357,7 @@ function montar(el, P, op){
             '<td class="calc" data-m="macs"></td><td class="calc mt" data-m="mt"></td><td data-m="sit"></td>'+celAp(G,e,ri,novas)+'</tr>'; }).join('')+
         '</tbody></table></div>' : '<div class="gp-err" style="background:var(--surface2,#EEF2F8);color:var(--muted)">Esta turma ainda não tem estudantes matriculados.</div>')+
       '<div class="gp-foot" data-gp="foot"></div>'+
-      '<p class="gp-hint small muted" style="margin:10px 0 0">Notas de 0 a 20 (pode usar vírgula: 12,5). Enter ou ↓ passa ao estudante seguinte. MT = (2 × MACS + ACP) ÷ 3.</p>';
+      '<p class="gp-hint small muted" style="margin:10px 0 0">Notas de 0 a 20 (pode usar vírgula: 12,5). Enter ou ↓ passa ao estudante seguinte. MT = (2 × MACS + AT) ÷ 3. AT = avaliação trimestral.</p>';
     P.estudantes.forEach(function(e){ linha(e.id); });
     rodape();
     ligar();
@@ -394,7 +395,7 @@ function montar(el, P, op){
     });
     Array.prototype.forEach.call(el.querySelectorAll('th[data-col]'),function(th){ th.onclick=function(){ coluna(+th.getAttribute('data-col')); }; });
     var a=el.querySelector('[data-gp=addacs]'); if(a) a.onclick=function(){ var id=proxId(); G.colunas.push({id:id,tipo:'ACS',nome:'ACS '+id.slice(3)}); marcarSujo(true); desenhar(); };
-    var p=el.querySelector('[data-gp=addacp]'); if(p) p.onclick=function(){ G.colunas.push({id:'acp',tipo:'ACP',nome:'ACP'}); marcarSujo(true); desenhar(); };
+    var p=el.querySelector('[data-gp=addacp]'); if(p) p.onclick=function(){ G.colunas.push({id:'acp',tipo:'ACP',nome:'AT'}); marcarSujo(true); desenhar(); };
     el.querySelector('[data-gp=pub]').onchange=function(){ pub=this.checked; marcarSujo(true); };
     el.querySelector('[data-gp=print]').onclick=function(){ window.print(); };
     el.querySelector('[data-gp=save]').onclick=guardar;

@@ -698,7 +698,16 @@ function pNotas(){
   if(S.tri==null || (S.tri!=='anual' && tris.indexOf(S.tri)<0)) S.tri=tris[tris.length-1];
   function nota(v){ return v==null?'<span class="muted">—</span>':'<span style="color:'+(Math.round(v)>=ap?'var(--ok)':'var(--bad)')+'">'+String(Math.round(v*10)/10).replace('.',',')+'</span>'; }
   var corpo;
-  if(S.tri==='anual'){
+  if(S.tri==='anual' && e.anual){ var A=e.anual, RA={transita:['Transita','ok'],nao_transita:['Não transita','bad'],admitido:['Admitido a exame','info'],nao_admitido:['Não admitido a exame','bad'],aprovado:['Aprovado','ok'],epoca2:['Vai à 2ª época','warn'],reprovado:['Reprovado','bad']};
+    var q=function(n){ return n==null?'':n>=19?'Excelente':n>=17?'Muito Bom':n>=14?'Bom':n>=10?'Satisfatório':'Não Satisfatório'; }, rs=A.resultado&&RA[A.resultado];
+    corpo=(rs?'<div class="pt-hero" style="align-items:flex-start"><div style="flex:1"><div class="info">Resultado do ano</div><b>'+rs[0]+'</b>'+(A.motivo?'<div class="info" style="margin-top:4px">'+esc(A.motivo)+'</div>':'')+'</div><span class="pill '+rs[1]+'">'+(A.media_global!=null?'Média '+A.media_global:rs[0])+'</span></div>'
+        :'<div class="pt-g2"><div class="mini"><div class="l">Média global</div><div class="v">'+(A.media_global==null?'—':nota(A.media_global))+'</div><div class="d">Das disciplinas com os 3 trimestres</div></div><div class="mini"><div class="l">Resultado</div><div class="v" style="font-size:17px">Por publicar</div><div class="d">A escola publica no fim do ano</div></div></div>')+
+      '<div class="lista">'+A.disciplinas.map(function(d){ var fim=d.exame&&d.final!=null?d.final:d.mfd;
+        return '<div class="pt-it"><div style="width:5px;align-self:stretch;border-radius:4px;background:'+esc(d.cor)+'"></div><div class="tx"><b>'+esc(d.disciplina||d.nome)+'</b><small>1º '+nota(d.mt[0])+' · 2º '+nota(d.mt[1])+' · 3º '+nota(d.mt[2])+(d.mfd!=null?' · MFD '+nota(d.mfd):'')+'</small>'+
+          (d.exame&&d.ex!=null?'<small style="display:block">Exame '+nota(d.ex)+(d.e2!=null?' · 2ª época '+nota(d.e2):'')+'</small>':(d.exame&&A.com_exame?'<small style="display:block">Disciplina com exame</small>':''))+'</div>'+
+          '<div class="vl"><small>'+(d.exame&&d.final!=null?'Nota final':'Média final')+'</small><b>'+(fim==null?'<span class="muted">—</span>':nota(fim))+'</b>'+(fim!=null?'<small>'+q(fim)+'</small>':'')+'</div></div>'; }).join('')+'</div>'+
+      '<p class="small muted" style="margin:10px 2px 0">MFD = média dos 3 trimestres, arredondada às unidades.'+(A.formula?' '+esc(A.formula)+', em que NCD é a MFD desta classe.':'')+' Excelente 19–20 · Muito Bom 17–18 · Bom 14–16 · Satisfatório 10–13.</p>';
+  } else if(S.tri==='anual'){
     corpo='<div class="lista">'+L.map(function(d){ var ms=[1,2,3].map(function(t){ return d.trimestres[t]?d.trimestres[t].mt:null; }), v=ms.filter(function(x){ return x!=null; }), ma=v.length===3?v.reduce(function(a,b){return a+b;},0)/3:null;
       return '<div class="pt-it"><div style="width:5px;align-self:stretch;border-radius:4px;background:'+esc(d.cor)+'"></div><div class="tx"><b>'+esc(d.disciplina)+'</b><small>1º '+nota(ms[0])+' · 2º '+nota(ms[1])+' · 3º '+nota(ms[2])+'</small></div><div class="vl"><small>Média anual</small><b>'+(ma==null?'<span class="muted">—</span>':nota(ma))+'</b></div></div>'; }).join('')+'</div>'+
       '<p class="small muted" style="margin:10px 2px 0">A média anual aparece quando as notas dos 3 trimestres estiverem publicadas.</p>';
@@ -712,7 +721,7 @@ function pNotas(){
   }
   $('#pg').innerHTML='<div class="sec-t" style="margin-top:4px">Notas · '+esc(e.nome.split(' ')[0])+'</div>'+
     '<div class="dias">'+tris.map(function(t){ return '<button class="'+(S.tri===t?'on':'')+'" data-tri="'+t+'">'+t+'º trimestre</button>'; }).join('')+'<button class="'+(S.tri==='anual'?'on':'')+'" data-tri="anual">Ano</button></div>'+corpo+
-    '<p class="small muted" style="margin:12px 2px 0">Notas de 0 a 20. Positiva a partir de '+ap+'. Média do trimestre = (2 × média das ACS + ACP) ÷ 3.</p>';
+    '<p class="small muted" style="margin:12px 2px 0">Notas de 0 a 20. Positiva a partir de '+ap+'. Média do trimestre = (2 × média das ACS + AT) ÷ 3.</p>';
   $$('[data-tri]').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-tri'); S.tri=v==='anual'?'anual':+v; pNotas(); }; });
 }
 var DIAS_L=['','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'], DIAS_C=['','Seg','Ter','Qua','Qui','Sex','Sáb'];

@@ -56,6 +56,12 @@ textarea.inp{height:auto;min-height:130px;padding:10px;line-height:1.45;resize:v
 .mx th.nm,.mx td.nm{text-align:left;position:sticky;left:0;z-index:1;border-right:1px solid var(--line);min-width:180px}
 .mx thead th.nm{z-index:3}
 .mx th.dc{cursor:pointer;border-top:4px solid transparent}
+.pf-i{width:52px;height:32px;border:1px solid var(--line);border-radius:8px;text-align:center;font:600 13.5px var(--f-mono);background:var(--surface);color:var(--ink)}
+.pf-i:disabled{background:var(--surface2);opacity:.45}
+.pf-i.mau{border-color:var(--bad);background:var(--bad-soft)}
+.pf-i:focus{outline:2px solid var(--blue);outline-offset:-1px}
+.mx.pf thead tr:nth-child(2) th{top:34px}
+@media print{.pf-i{border:0;width:auto;background:none!important;opacity:1!important}.mx.pf td.nm,.mx.pf th.nm{position:static}}
 .mx th.dc:hover{color:var(--blue)}
 .mx td.v{font:700 13.5px var(--f-mono)}
 .mx .neg{color:var(--bad)} .mx .pos{color:var(--ok)}
@@ -1045,7 +1051,103 @@ function pPautas(){
 }
 var SEMN={SUP:1,TEC:1};
 function turmaSem(){ var t=(S.turmas||[]).filter(function(x){ return x.id===S.P.turma; })[0]; return !!(t && SEMN[t.nivel]); }
+/* ---------- PAUTA FINAL DO ENSINO GERAL (v6.2): MFD, exames, 2ª época, transição, boletins e declarações ---------- */
+var RES_AN={incompleto:['Incompleto','muted'],transita:['Transita','ok'],nao_transita:['Não transita','bad'],admitido:['Admitido a exame','info'],nao_admitido:['Não admitido','bad'],aprovado:['Aprovado','ok'],epoca2:['2ª época','warn'],reprovado:['Reprovado','bad']};
+var GERALN={PRI:1,SEC:1};
+function turmaGeral(){ var t=(S.turmas||[]).filter(function(x){ return x.id===S.P.turma; })[0]; return !!(t && GERALN[t.nivel]); }
+function nF(v){ return v==null?'—':String(v).replace('.',','); }
+function corN(v){ return v==null?'muted':(Math.round(v)>=10?'pos':'neg'); }
+function pautaFinal(){
+  aCarregar();
+  api('/anual-turma',{turma:S.P.turma}).then(function(d){ if(!d.ok){ $('#page').innerHTML=erroCaixa(d.erro)+'<p><button class="btn" id="pf-volta">Voltar aos trimestres</button></p>'; $('#pf-volta').onclick=function(){ S.P.tri=triActual(); resumoPautas(); }; return; } desenharFinal(d); });
+}
+function desenharFinal(d){
+  var D=d.disciplinas, E=d.estudantes, X=d.com_exame, R=d.regras, sujo=false;
+  window.__gsSujo=function(){ return sujo; };
+  var nomeCl=d.turma.classe+' classe', resumo=Object.keys(RES_AN).filter(function(k){ return d.resumo[k]; }).map(function(k){ return '<span class="pill '+RES_AN[k][1]+'">'+RES_AN[k][0]+': '+d.resumo[k]+'</span>'; }).join(' ');
+  var cab1='<tr><th class="nm" rowspan="2">Estudante</th>'+D.map(function(x){ return '<th'+(x.exame?' colspan="4"':' rowspan="2"')+' style="border-top:4px solid '+esc(x.cor)+'" title="'+esc(x.nome)+'">'+esc(x.nome.length>14&&!x.exame?x.nome.slice(0,13)+'.':x.nome)+(x.exame?' · exame':'')+'</th>'; }).join('')+'<th rowspan="2">Média global</th><th rowspan="2">Resultado</th><th rowspan="2" class="no-print"></th></tr>';
+  var cab2='<tr>'+D.map(function(x){ return x.exame?'<th>MFD</th><th>Exame</th><th>2ª ép.</th><th>Final</th>':''; }).join('')+'</tr>';
+  function inp(e,x,k,v,on){ return '<input class="pf-i" inputmode="decimal" maxlength="4" data-e="'+e.id+'" data-d="'+x.id+'" data-k="'+k+'" value="'+(v==null?'':String(v).replace('.',','))+'"'+(on?'':' disabled')+' aria-label="'+(k==='ex'?'Exame':'2ª época')+' de '+esc(x.nome)+' · '+esc(e.nome)+'">'; }
+  var linhas=E.map(function(e){ var st=RES_AN[e.resultado]||[e.resultado_nome,'muted'];
+    return '<tr><td class="nm"><b>'+esc(e.nome)+'</b><div class="small muted mono">'+esc(e.numero)+(e.renovado?' · já renovado':'')+'</div></td>'+
+      D.map(function(x){ var v=e.d[x.id]||{}; var c='<td class="v '+corN(v.mfd)+'" title="'+esc(v.qual||'')+' · trimestres: '+(v.mt||[]).map(nF).join(' · ')+'">'+nF(v.mfd)+'</td>';
+        if(!x.exame) return c;
+        return c+'<td>'+inp(e,x,'ex',v.ex,v.admitido===true)+'</td><td>'+inp(e,x,'e2',v.e2,v.admitido===true&&v.ex!=null&&v.aprov1===false)+'</td><td class="v '+corN(v.final)+'">'+nF(v.final)+'</td>'; }).join('')+
+      '<td class="v '+corN(e.media_global)+'">'+nF(e.media_global)+'</td><td><span class="pill '+st[1]+'" title="'+esc(e.motivo||'')+'">'+st[0]+'</span>'+(e.motivo?'<div class="small muted" style="max-width:220px;white-space:normal;text-align:left;margin-top:3px">'+esc(e.motivo)+'</div>':'')+'</td>'+
+      '<td class="no-print" style="white-space:nowrap"><button class="btn sm" data-bol="'+e.id+'">Boletim</button> <button class="btn sm ghost" data-dec="'+e.id+'">Declaração</button></td></tr>'; }).join('');
+  $('#page').innerHTML=ph('Escola','Pauta final · '+esc(d.turma.nome), 'Ano lectivo <b>'+esc(d.turma.ano)+'</b> · '+esc(nomeCl)+(X?' · classe de exame · '+esc(R.formula)+' · nota mínima no exame: '+R.exame_min:' · sem exame: o resultado é Transita ou Não transita')+'.',
+      '<select class="sel" id="p-t">'+S.turmas.map(function(t){ return '<option value="'+t.id+'"'+(t.id===S.P.turma?' selected':'')+'>'+esc(t.nome)+'</option>'; }).join('')+'</select>'+
+      '<select class="sel" id="p-tri">'+[1,2,3].map(function(t){ return '<option value="'+t+'">'+t+'º trimestre</option>'; }).join('')+'<option value="9" selected>Ano · pauta final</option></select>'+
+      '<button class="btn" id="pf-reg">Regras</button><button class="btn" id="pf-bols">Boletins da turma</button><button class="btn" id="pf-ren">Renovar matrículas</button><button class="btn" id="pf-print">Imprimir pauta</button><button class="btn pri" id="pf-save">'+ic('save')+'Guardar</button>')+
+    '<div class="no-print" style="display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center">'+(resumo||'<span class="muted small">Ainda sem resultados.</span>')+
+      '<label class="small" style="display:inline-flex;gap:7px;align-items:center;font-weight:600;color:var(--ink);margin-left:auto"><input type="checkbox" id="pf-pub"'+(d.publicado?' checked':'')+'> Publicar o resultado às famílias no portal</label></div>'+
+    (X?'<section class="card card-b no-print"><b>Disciplinas com exame nesta classe</b><div class="chips" style="margin-top:8px">'+D.map(function(x){ return '<label><input type="checkbox" class="pf-ex" value="'+x.id+'"'+(x.exame?' checked':'')+'>'+esc(x.nome)+'</label>'; }).join('')+'</div>'+
+      '<p class="small muted" style="margin:8px 0 0">Marque as disciplinas do exame deste ano e clique em Guardar: as colunas Exame, 2ª época e Final aparecem nessas disciplinas. Só os admitidos têm a nota de exame aberta. A 2ª época abre para quem reprovou no exame'+(R.epoca2_max?' (até '+R.epoca2_max+' disciplinas)':'')+'.</p></section>':'')+
+    (D.length&&E.length?'<section class="card"><div class="tbl-wrap" style="max-height:72vh;overflow:auto"><table class="mx pf"><thead>'+cab1+cab2+'</thead><tbody>'+linhas+'</tbody></table></div></section>'+
+      '<p class="small muted no-print">MFD = média dos 3 trimestres, arredondada às unidades. Passe o rato por cima de uma MFD para ver os trimestres. '+(X?'NCD = MFD desta classe. Depois de escrever as notas de exame, clique em Guardar para calcular a nota final e o resultado.':'As notas lançam-se em cada trimestre; aqui vê-se o resultado do ano.')+'</p>'
+      : vazio('grade', D.length?'Sem estudantes nesta turma':'Esta turma não tem disciplinas','A pauta final junta as notas dos três trimestres.'));
+  function marcar(){ sujo=true; var b=$('#pf-save'); if(b && !/\*/.test(b.textContent)) b.insertAdjacentText('beforeend',' *'); }
+  $$('.pf-i').forEach(function(i){ i.oninput=function(){ var v=i.value.trim().replace(',','.'), n=Number(v); i.classList.toggle('mau', v!=='' && (!isFinite(n)||n<0||n>20)); marcar(); }; i.onfocus=function(){ i.select(); };
+    i.onkeydown=function(ev){ if(ev.key!=='Enter'&&ev.key!=='ArrowDown'&&ev.key!=='ArrowUp') return; ev.preventDefault(); var L=$$('.pf-i[data-d="'+i.getAttribute('data-d')+'"][data-k="'+i.getAttribute('data-k')+'"]').filter(function(x){ return !x.disabled; }), k=L.indexOf(i)+(ev.key==='ArrowUp'?-1:1); if(L[k]){ L[k].focus(); } }; });
+  $$('.pf-ex').forEach(function(c){ c.onchange=marcar; }); $('#pf-pub').onchange=marcar;
+  function trocar(f){ if(sujo && !confirm('Tem alterações por guardar. Sair mesmo assim?')) return false; sujo=false; f(); return true; }
+  $('#p-t').onchange=function(){ var v=this.value; if(!trocar(function(){ S.P.turma=v; if(!turmaGeral()) S.P.tri=triActual(); resumoPautas(); })) this.value=S.P.turma; };
+  $('#p-tri').onchange=function(){ var v=+this.value; if(!trocar(function(){ S.P.tri=v; resumoPautas(); })) this.value='9'; };
+  $('#pf-print').onclick=function(){ window.print(); };
+  $('#pf-save').onclick=function(){ var btn=this; if($('.pf-i.mau')){ toast('Há notas inválidas (a vermelho). Vão de 0 a 20.'); return; }
+    var notas={}, exames={}; $$('.pf-ex').forEach(function(c){ exames[c.value]=c.checked; });
+    $$('.pf-i').forEach(function(i){ if(i.disabled && i.value==='') return; var dd=i.getAttribute('data-d'), ee=i.getAttribute('data-e'); notas[dd]=notas[dd]||{}; notas[dd][ee]=notas[dd][ee]||{}; notas[dd][ee][i.getAttribute('data-k')]=i.value.trim(); });
+    aGravar(btn,true); api('/anual-guardar',{turma:S.P.turma, exames:exames, notas:notas, publicado:$('#pf-pub').checked}).then(function(r){ aGravar(btn,false); if(!r.ok){ toast(r.erro); return; } toast(r.publicado?'Pauta final guardada e publicada às famílias':'Pauta final guardada'); desenharFinal(r); }); };
+  $$('[data-bol]').forEach(function(b){ b.onclick=function(){ var e=E.filter(function(x){ return x.id===b.getAttribute('data-bol'); })[0]; janelaImprimir('Boletim · '+e.nome, boletimHTML(d,e)); }; });
+  $$('[data-dec]').forEach(function(b){ b.onclick=function(){ var e=E.filter(function(x){ return x.id===b.getAttribute('data-dec'); })[0]; janelaImprimir('Declaração · '+e.nome, declaracaoGeralHTML(d,e)); }; });
+  $('#pf-bols').onclick=function(){ if(!E.length){ toast('Sem estudantes'); return; } janelaImprimir('Boletins · '+d.turma.nome, E.map(function(e,i){ return '<div style="'+(i<E.length-1?'page-break-after:always':'')+'">'+boletimHTML(d,e)+'</div>'; }).join('')); };
+  $('#pf-reg').onclick=regrasAvaliacaoModal;
+  $('#pf-ren').onclick=function(){ renovarResultadoModal(d); };
+}
+function cabGeral(d){ return '<div class="cab">'+(d.escola.logotipo?'<img src="'+esc(d.escola.logotipo)+'" alt="">':'')+'<div><b style="font-size:16px">'+esc(d.escola.nome)+'</b>'+(d.escola.morada?'<div class="muted">'+esc(d.escola.morada)+(d.escola.provincia?' · '+esc(d.escola.provincia):'')+'</div>':'')+'<div class="muted">República de Moçambique · '+(d.turma.nivel==='PRI'?'Ensino Primário':'Ensino Secundário Geral')+'</div></div></div>'; }
+function boletimHTML(d,e){ var D=d.disciplinas, X=d.com_exame, st=RES_AN[e.resultado]||[e.resultado_nome];
+  var c=function(v){ return '<td class="r"'+(v!=null&&Math.round(v)<10?' style="color:#B00020;font-weight:700"':'')+'>'+nF(v)+'</td>'; };
+  return cabGeral(d)+'<h1>Boletim de notas</h1><div class="muted">Ano lectivo '+esc(d.turma.ano)+' · '+esc(d.turma.classe)+' classe · Turma '+esc(d.turma.nome)+(d.turma.turno?' · '+esc(d.turma.turno):'')+'</div>'+
+    '<table style="margin-top:10px"><tr><th style="width:22%">Estudante</th><td>'+esc(e.nome)+'</td><th style="width:14%">Número</th><td>'+esc(e.numero)+'</td></tr></table>'+
+    '<table><thead><tr><th rowspan="2">Disciplina</th><th colspan="3" style="text-align:center">1º trimestre</th><th colspan="3" style="text-align:center">2º trimestre</th><th colspan="3" style="text-align:center">3º trimestre</th><th rowspan="2" class="r">MFD</th>'+(X?'<th rowspan="2" class="r">Exame</th><th rowspan="2" class="r">2ª ép.</th><th rowspan="2" class="r">Final</th>':'')+'<th rowspan="2">Classificação</th></tr>'+
+    '<tr>'+[1,2,3].map(function(){ return '<th class="r">MACS</th><th class="r">AT</th><th class="r">MT</th>'; }).join('')+'</tr></thead><tbody>'+
+    D.map(function(x){ var v=e.d[x.id]||{det:[]}, fim=x.exame&&v.final!=null?v.final:v.mfd;
+      return '<tr><td>'+esc(x.nome)+'</td>'+[0,1,2].map(function(t){ var k=(v.det||[])[t]; return k?c(k.macs)+c(k.at)+c(k.mt):'<td class="r">—</td><td class="r">—</td><td class="r">—</td>'; }).join('')+c(v.mfd)+
+        (X?(x.exame?c(v.ex)+c(v.e2)+c(v.final):'<td class="r muted">·</td><td class="r muted">·</td><td class="r muted">·</td>'):'')+'<td>'+esc(qualDe(fim))+'</td></tr>'; }).join('')+'</tbody></table>'+
+    '<table style="margin-top:10px"><tr><th style="width:22%">Média global</th><td>'+nF(e.media_global)+(e.media_global!=null?' · '+esc(qualDe(e.media_global)):'')+'</td><th style="width:14%">Faltas</th><td>'+(e.faltas.F||0)+' injustificadas · '+(e.faltas.J||0)+' justificadas · '+(e.faltas.A||0)+' atrasos</td></tr>'+
+    '<tr><th>Resultado</th><td colspan="3"><b>'+esc(e.resultado==='incompleto'?'Ano em curso':st[0])+'</b>'+(e.motivo&&e.resultado!=='incompleto'?' · '+esc(e.motivo):'')+'</td></tr></table>'+
+    '<p class="muted" style="margin-top:8px;font-size:11px">MACS = média das avaliações contínuas · AT = avaliação trimestral · MT = (2 × MACS + AT) ÷ 3 · MFD = média dos três trimestres'+(X?' · '+esc(d.regras.formula)+' (NCD = MFD)':'')+'. Escala: Excelente 19–20 · Muito Bom 17–18 · Bom 14–16 · Satisfatório 10–13 · Não Satisfatório 0–9.</p>'+
+    '<div class="ass"><div>O(A) Director(a) de Turma</div><div>O(A) Director(a) da Escola</div><div>O(A) Encarregado(a) de Educação</div></div>'; }
+function qualDe(n){ return n==null?'':n>=19?'Excelente':n>=17?'Muito Bom':n>=14?'Bom':n>=10?'Satisfatório':'Não Satisfatório'; }
+function declaracaoGeralHTML(d,e){ var passou=e.resultado==='transita'||e.resultado==='aprovado', hoje=data(new Date().toISOString()), cl=d.turma.classe+' classe';
+  var corpo=passou
+    ? 'Para os devidos efeitos, declara-se que <b>'+esc(e.nome)+'</b>, estudante n.º '+esc(e.numero)+(e.nascimento?', nascido(a) a '+data(e.nascimento):'')+', frequentou nesta escola a <b>'+esc(cl)+'</b>, turma '+esc(d.turma.nome)+', no ano lectivo de '+esc(d.turma.ano)+', tendo '+(e.resultado==='aprovado'?'sido <b>aprovado(a)</b>':'<b>transitado</b> para a classe seguinte')+(e.media_global!=null?', com a média global de <b>'+nF(e.media_global)+' valores</b> ('+esc(qualDe(e.media_global))+')':'')+'.'
+    : 'Para os devidos efeitos, declara-se que <b>'+esc(e.nome)+'</b>, estudante n.º '+esc(e.numero)+(e.nascimento?', nascido(a) a '+data(e.nascimento):'')+', está matriculado(a) e frequenta nesta escola a <b>'+esc(cl)+'</b>, turma '+esc(d.turma.nome)+', no ano lectivo de '+esc(d.turma.ano)+'.';
+  return cabGeral(d)+'<h1 style="text-align:center;margin-top:20px">'+(passou?'DECLARAÇÃO DE APROVEITAMENTO':'DECLARAÇÃO DE FREQUÊNCIA')+'</h1><p style="margin-top:26px;font-size:14px;text-align:justify;line-height:1.8">'+corpo+'</p>'+
+    (passou?'<table style="margin-top:8px"><thead><tr><th>Disciplina</th><th class="r">Classificação final</th><th>Qualitativa</th></tr></thead><tbody>'+d.disciplinas.map(function(x){ var v=e.d[x.id]||{}, f=x.exame&&v.final!=null?v.final:v.mfd; return '<tr><td>'+esc(x.nome)+'</td><td class="r">'+nF(f)+'</td><td>'+esc(qualDe(f))+'</td></tr>'; }).join('')+'</tbody></table>':'')+
+    '<p style="font-size:14px;margin-top:22px">Por ser verdade, passa-se a presente declaração, que vai assinada e autenticada com o carimbo em uso nesta escola.</p><p style="font-size:14px;margin-top:16px">'+esc(d.escola.nome)+', '+hoje+'.</p><div class="ass"><div>O(A) Director(a) da Escola</div></div>'; }
+function regrasAvaliacaoModal(){
+  modal('<div class="modal-h"><h3>Regras de avaliação · ensino geral</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b" id="ra-b"><div class="carregar"><div class="spinner"></div>A carregar…</div></div><div class="modal-f"><button class="btn" data-fechar>Fechar</button><button class="btn pri" id="ra-ok" disabled>'+ic('save')+'Guardar</button></div>');
+  api('/avaliacao-regras').then(function(r){ var b=$('#ra-b'); if(!b) return; if(!r.ok){ b.innerHTML=erroCaixa(r.erro); return; } var g=r.regras;
+    b.innerHTML='<p class="small muted" style="margin:0">As contas seguem o Regulamento Geral de Avaliação. Estas três opções dependem da situação da escola.</p>'+
+      '<label class="field">Nota final nas classes de exame (6ª, 9ª e 12ª)<select class="sel" id="ra-p"><option value="1"'+(g.paralelismo?' selected':'')+'>Escola pública ou privada com paralelismo pedagógico · 6ª e 9ª: (3 × NCD + Exame) ÷ 4 · 12ª: (2 × NCD + Exame) ÷ 3</option><option value="0"'+(g.paralelismo?'':' selected')+'>Escola privada sem paralelismo pedagógico · (NCD + Exame) ÷ 2</option></select></label>'+
+      '<label class="field">Nota mínima no exame da 12ª classe<select class="sel" id="ra-m"><option value="10"'+(g.exame_min_2===10?' selected':'')+'>10 valores</option><option value="9"'+(g.exame_min_2===9?' selected':'')+'>9 valores</option></select><span class="small muted" style="font-weight:400">Na 6ª e na 9ª classe o mínimo no exame é 8 valores.</span></label>'+
+      '<label class="small" style="display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-weight:600"><input type="checkbox" id="ra-g"'+(g.progressao?' checked':'')+' style="margin-top:3px"> Primário: progressão dentro do ciclo (na 1ª, 2ª, 4ª e 5ª classe o aluno transita; a retenção decide-se na 3ª classe e no exame da 6ª)</label><div id="ra-err"></div>';
+    var ok=$('#ra-ok'); ok.disabled=false; ok.onclick=function(){ aGravar(ok,true); api('/avaliacao-regras-guardar',{paralelismo:$('#ra-p').value==='1', exame_min_2:+$('#ra-m').value, progressao:$('#ra-g').checked}).then(function(x){ aGravar(ok,false); if(!x.ok){ $('#ra-err').innerHTML=erroCaixa(x.erro); return; } fechar(); toast('Regras guardadas'); pautaFinal(); }); }; });
+}
+function renovarResultadoModal(d){ var prox=String((+d.turma.ano||new Date().getFullYear())+1), E=d.estudantes.filter(function(e){ return !e.renovado; });
+  var sobe=E.filter(function(e){ return e.resultado==='transita'||e.resultado==='aprovado'; }).length, fica=E.filter(function(e){ return ['nao_transita','reprovado','nao_admitido'].indexOf(e.resultado)>=0; }).length, pend=E.length-sobe-fica;
+  modal('<div class="modal-h"><h3>Renovar matrículas pelo resultado</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b"><p style="margin:0">Turma <b>'+esc(d.turma.nome)+'</b> · ano lectivo '+esc(d.turma.ano)+'</p>'+
+    '<div class="grid g3">'+[['Sobem de classe',sobe],['Repetem a classe',fica],['Sem resultado final',pend]].map(function(k){ return '<div class="card kpi"><div class="l">'+k[0]+'</div><div class="v" style="font-size:22px">'+k[1]+'</div></div>'; }).join('')+'</div>'+
+    '<label class="field">Ano lectivo da nova matrícula<input class="inp mono" id="rr-ano" maxlength="4" value="'+esc(prox)+'"></label>'+
+    '<p class="small muted" style="margin:0">Quem transitou ou foi aprovado é matriculado na classe seguinte; quem não transitou ou reprovou repete a '+esc(d.turma.classe)+' classe. As turmas do novo ano são escolhidas (ou criadas) automaticamente. Quem ainda não tem resultado final fica por renovar.</p><div id="rr-out"></div></div>'+
+    '<div class="modal-f"><button class="btn" data-fechar>Fechar</button><button class="btn pri" id="rr-ok"'+(sobe+fica?'':' disabled')+'>Renovar '+(sobe+fica)+' matrícula(s)</button></div>');
+  $('#rr-ok').onclick=function(){ var btn=this; aGravar(btn,true); api('/renovar-por-resultado',{turma:d.turma.id, ano_lectivo:$('#rr-ano').value.trim()}).then(function(r){ aGravar(btn,false); if(!r.ok){ $('#rr-out').innerHTML=erroCaixa(r.erro); return; }
+    btn.disabled=true; $('#rr-out').innerHTML='<div class="card card-b" style="background:var(--ok-soft);border-color:transparent"><b>'+r.renovados+' matrícula(s) renovada(s) para '+esc(r.ano)+'</b> · '+r.subiram+' subiram de classe · '+r.repetem+' repetem'+(r.concluiram.length?'<div class="small">Concluíram o último ano da escola: '+esc(r.concluiram.join(', '))+'</div>':'')+
+      (r.erros.length?'<div class="small" style="margin-top:6px;color:var(--bad)">'+r.erros.map(esc).join('<br>')+'</div>':'')+'</div>'; toast('Matrículas renovadas'); }); };
+}
 function resumoPautas(){
+  if(S.P.tri===9){ if(turmaGeral()) return pautaFinal(); S.P.tri=triActual(); }
   aCarregar();
   var semT=turmaSem(); if(semT && S.P.tri>2) S.P.tri=2;
   var PER=semT?'semestre':'trimestre';
@@ -1060,7 +1162,7 @@ function resumoPautas(){
     function cel(v){ if(typeof v==='string'){ var n=GSPauta.NIV[v]||[v,'muted']; return '<td class="v"><span class="pill '+n[1]+'" title="'+esc(n[0])+'">'+esc(v)+'</span></td>'; } return v==null?'<td class="v muted">—</td>':'<td class="v '+(Math.round(v)>=ap?'pos':'neg')+'">'+GSPauta.fmt(v)+'</td>'; }
     $('#page').innerHTML=ph('Escola','Pautas e notas', 'Turma <b>'+esc(d.turma.nome)+'</b> · '+d.trimestre+'º '+PER+' · '+exis+' de '+D.length+(COMPD?' módulos':SEMD?' cadeiras':' disciplinas')+' com notas · '+pub+' publicadas'+(SEMD?' aos estudantes.':' às famílias.')+(COMPD?' Avaliação por competências (QNQP).':''),
         '<select class="sel" id="p-t">'+S.turmas.map(function(t){ return '<option value="'+t.id+'"'+(t.id===S.P.turma?' selected':'')+'>'+esc(t.nome)+'</option>'; }).join('')+'</select>'+
-        '<select class="sel" id="p-tri">'+(semT?[1,2]:[1,2,3]).map(function(t){ return '<option value="'+t+'"'+(t===S.P.tri?' selected':'')+'>'+t+'º '+PER+'</option>'; }).join('')+'</select>'+
+        '<select class="sel" id="p-tri">'+(semT?[1,2]:[1,2,3]).map(function(t){ return '<option value="'+t+'"'+(t===S.P.tri?' selected':'')+'>'+t+'º '+PER+'</option>'; }).join('')+(turmaGeral()?'<option value="9">Ano · pauta final</option>':'')+'</select>'+
         (COMPD?'<button class="btn" id="p-perc">Percurso e certificação</button>':'')+(exis?'<button class="btn" id="p-pub">'+(pub<exis?'Publicar todas':(SEMD?'Ocultar dos estudantes':'Ocultar das famílias'))+'</button>':'')+'<button class="btn" id="p-print">Imprimir pauta</button>')+
       (D.length? '<div class="dcs">'+D.map(function(x){ return '<button class="dc-card" data-dc="'+x.id+'" style="border-left-color:'+esc(x.cor)+'"><b>'+esc(x.nome)+'</b><small>'+esc(x.professores.join(', ')||'Sem professor')+'</small><small>'+x.lancadas+'/'+E.length+' com notas · '+(x.publicado?'<span style="color:var(--ok);font-weight:700">publicada</span>':x.existe?'rascunho':'por lançar')+'</small></button>'; }).join('')+'</div>'
         : vazio('book','Esta turma não tem disciplinas','Ligue as disciplinas à turma (Turmas e salas → Editar) ou marque-as no horário.'))+
@@ -2307,7 +2409,7 @@ function percursoTurmaModal(turma){
 /* ---------- RELATÓRIOS (v5.27): ver, filtrar e descarregar em PDF ou Excel ---------- */
 var RELS=[['matriculas-ano','Matrículas do ano','Totais, novas, renovações, transferências e inscrições pendentes, por classe'],['turma','Lista da turma','Alunos, sexo, encarregados, vagas e director de turma'],['classes','Alunos por classe','Turmas, alunos e vagas de cada classe'],
   ['matriculas','Lista de matrículas','Todas as matrículas, presenciais e online'],['inscricoes','Inscrições online','Por estado: à espera, por matricular, matriculadas'],['documentos','Documentação incompleta','Quem ainda tem documentos em falta'],
-  ['saidas','Canceladas e transferidos','Saídas da escola'],['historico','Histórico de matrículas','Renovações, mudanças de turma e saídas'],['geral','Relatório geral','Totais da escola por nível, sexo e ano lectivo'],['certificacao','Certificação (técnico)','Módulos competentes, créditos, estágio e aptos à certificação']];
+  ['saidas','Canceladas e transferidos','Saídas da escola'],['historico','Histórico de matrículas','Renovações, mudanças de turma e saídas'],['geral','Relatório geral','Totais da escola por nível, sexo e ano lectivo'],['aproveitamento','Mapa de aproveitamento','Ensino geral: matriculados, aprovados, reprovados e desistentes, por turma e sexo'],['certificacao','Certificação (técnico)','Módulos competentes, créditos, estágio e aptos à certificação']];
 var HTML2PDF_URL='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
 function pRelatorios(){
   carregarEstrutura(function(){
