@@ -1,5 +1,5 @@
 /* ============================================================
-   Gescolar · modo offline (v6.5.0)
+   Gescolar · modo offline (v6.5.2)
    Usado pela área do professor, pelo portal das famílias e pela Direcção. Sem internet:
      · as páginas já abertas neste aparelho continuam a abrir (cópia local);
      · a chamada, as notas e os pagamentos em numerário ficam guardados numa fila neste aparelho;
@@ -59,7 +59,10 @@ window.GSOffline = (function () {
   var bd = null, MEM = { copias: {}, fila: {} }, memId = 0;
   function abrirBD() {
     if (bd) return bd;
-    bd = new Promise(function (res) {
+    bd = new Promise(function (res0) {
+      // v6.5.2: se a base de dados do navegador não responder em 2,5 s, trabalha em memória (nunca prende o ecrã)
+      var feito = false, res = function (v) { if (!feito) { feito = true; res0(v); } };
+      setTimeout(function () { res(null); }, 2500);
       try {
         var r = indexedDB.open('gescolar-offline', 1);
         r.onupgradeneeded = function () { var d = r.result; if (!d.objectStoreNames.contains('copias')) d.createObjectStore('copias', { keyPath: 'k' }); if (!d.objectStoreNames.contains('fila')) d.createObjectStore('fila', { keyPath: 'id', autoIncrement: true }); };
@@ -73,10 +76,11 @@ window.GSOffline = (function () {
   function tx(loja, modo, f) {
     return abrirBD().then(function (d) {
       if (!d) return f(null);
-      return new Promise(function (res) {
-        var out, t;
+      return new Promise(function (res0) {
+        var out, t, feito = false, res = function (v) { if (!feito) { feito = true; res0(v); } };
+        setTimeout(function () { res(out); }, 3000);
         try { t = d.transaction(loja, modo); } catch (e) { res(f(null)); return; }
-        var rq = f(t.objectStore(loja));
+        var rq; try { rq = f(t.objectStore(loja)); } catch (e) { res(undefined); return; }
         if (rq && 'onsuccess' in rq) rq.onsuccess = function () { out = rq.result; };
         t.oncomplete = function () { res(out); };
         t.onerror = t.onabort = function () { res(undefined); };
@@ -136,6 +140,10 @@ window.GSOffline = (function () {
     }
 
     function api(rota, corpo) {
+      try { return api0(rota, corpo).catch(function (e) { try { console.error('[offline]', e); } catch (z) {} return { ok: false, erro: 'Não foi possível concluir. Tente de novo.' }; }); }
+      catch (e) { return Promise.resolve({ ok: false, erro: 'Não foi possível concluir. Tente de novo.' }); }
+    }
+    function api0(rota, corpo) {
       corpo = corpo || {};
       var k = chaveLer(rota, corpo), W = ESCREVER[rota];
       return pedir(rota, corpo).then(function (x) {
@@ -145,13 +153,15 @@ window.GSOffline = (function () {
           if (LER[rota] && x.d && x.d.ok) {
             var reg = { k: k, r: rota, c: corpo, v: x.d, em: Date.now(), dono: op.dono, h: null };
             Object.keys(ESCREVER).forEach(function (r) { var R = ESCREVER[r]; if (R.conflito && R.rotaLer === rota) reg.h = marca(R.conflito.valor(x.d)); });
-            return gravar(reg).then(function () { return comPendentes(rota, corpo, copia(x.d)); });
+            try { gravar(reg).catch(function () {}); } catch (e) {}
+            if (!ES.pendentes) return x.d;   // nada na fila: devolve já, sem esperar pelo armazenamento
+            return comPendentes(rota, corpo, copia(x.d)).catch(function () { return x.d; });
           }
           if (W && x.d && x.d.ok) {
             // guardado no servidor: a cópia local de leitura fica igual ao que foi enviado, e sai da fila o que houvesse deste registo
             return nasCopias(W, corpo)
               .then(function () { return meus(); }).then(function (L) { return Promise.all(L.filter(function (i) { return i.chave === W.chave(corpo); }).map(function (i) { return filaTirar(i.id); })); })
-              .then(contar).then(function () { return x.d; });
+              .then(contar).then(function () { return x.d; }, function () { return x.d; });
           }
           return x.d;
         }

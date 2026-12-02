@@ -1,9 +1,9 @@
-/* Gescolar · service worker (v6.5.0)
+/* Gescolar · service worker (v6.5.2)
    Guarda as páginas e os ficheiros do site no aparelho, para abrirem sem internet.
    Regra: primeiro a rede (para vir sempre a versão mais nova); se a rede falhar ou demorar, a cópia guardada.
    Não toca nos pedidos ao servidor (POST): esses são tratados pelo offline.js. */
-const VERSAO = 'gescolar-6.5.1';
-const NUCLEO = ['professor.html', 'acesso.html', 'portal.html', 'direccao.html', 'entrar.html', 'checkout.js', 'gescolar.css', 'identidade.css', 'i18n.js', 'pauta.js', 'chamada.js', 'chat.js', 'planos.js', 'aulas.js', 'offline.js', 'logo.png', 'icone-192.png', 'icone-512.png', 'manifest.webmanifest'];
+const VERSAO = 'gescolar-6.5.2';
+const NUCLEO = ['professor.html', 'acesso.html', 'portal.html', 'direccao.html', 'entrar.html', 'checkout.js', 'gescolar.css', 'identidade.css', 'i18n.js', 'pauta.js', 'chamada.js', 'chat.js', 'planos.js', 'aulas.js', 'offline.js?v=652', 'logo.png', 'icone-192.png', 'icone-512.png', 'manifest.webmanifest'];
 const FONTES = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
 self.addEventListener('install', e => {
@@ -15,7 +15,8 @@ self.addEventListener('activate', e => {
 
 function daCopia(req) {
   return caches.open(VERSAO).then(async c => {
-    let r = await c.match(req, { ignoreSearch: true });
+    // páginas: ignora o que vem depois do «?». Ficheiros (ex.: offline.js?v=652): só a versão exacta, para nunca servir uma antiga.
+    let r = await c.match(req, { ignoreSearch: req.mode === 'navigate' });
     if (r) return r;
     // gescolar.co.mz/professor (sem .html) → professor.html
     const u = new URL(req.url);
