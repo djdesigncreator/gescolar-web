@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#0B2A4A">
 <title>Gescolar · Família</title>
 <link rel="icon" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="gescolar.css">
@@ -127,6 +129,7 @@ label.pt-it{cursor:pointer}
 <body>
 <div id="root"><div class="carregar"><div class="spinner"></div>A abrir…</div></div>
 <div class="toasts" id="toasts"></div>
+<script src="offline.js" charset="utf-8"></script>
 <script src="checkout.js" charset="utf-8"></script>
 <script src="chat.js" charset="utf-8"></script>
 <script src="aulas.js" charset="utf-8"></script>
@@ -156,8 +159,14 @@ var METODO={mpesa:['M-Pesa','#E60000'],emola:['e-Mola','#F28C00'],cartao:['Visa 
 /* ---------- sessão ---------- */
 var SES=null; try{ SES=JSON.parse(localStorage.getItem('gs_sessao')||'null'); }catch(e){}
 if(!SES || !SES.token){ location.replace('acesso.html'); return; }
-function sair(){ try{ localStorage.removeItem('gs_sessao'); }catch(e){} location.replace('acesso.html'); }
+// v6.5: sem internet, o portal mostra a última informação que este aparelho já abriu (notas, faltas, propinas, recibos). Pagar precisa de internet.
+function sair(){ try{ localStorage.removeItem('gs_sessao'); }catch(e){} var vai=function(){ location.replace('acesso.html'); }; if(OFF){ var t=setTimeout(vai,1500); OFF.limpar().then(function(){ clearTimeout(t); vai(); },vai); } else vai(); }
+function donoSessao(){ try{ var c=JSON.parse(decodeURIComponent(escape(atob(String(SES.token).split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))))); return String(c.u||c.id||SES.nome||''); }catch(e){ return String(SES.nome||''); } }
+var OFF = window.GSOffline ? GSOffline.criar({ proxy:PROXY, token:function(){ return SES.token; }, dono:donoSessao(), sair:function(){ sair(); }, inicio:'/p/inicio',
+  textoSemRede:'Está a ver a última informação guardada neste aparelho. Para pagar ou ver novidades, ligue-se à internet.', ler:{'/p/inicio':1}, escrever:{} }) : null;
+if(window.GSOffline) GSOffline.instalar();
 function api(rota,corpo){
+  if(OFF) return OFF.api(rota,corpo);
   return fetch(PROXY+rota,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SES.token},body:JSON.stringify(corpo||{})})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,erro:'Resposta inválida do servidor.'}; }).then(function(d){ if(r.status===401) sair(); return d; }); })
     .catch(function(){ return {ok:false,erro:'Sem ligação ao servidor. Verifique a internet e tente de novo.'}; });
@@ -754,7 +763,11 @@ fetch(PROXY+'/sessao',{method:'POST',headers:{'Content-Type':'application/json',
     SES.token=d.token; try{ localStorage.setItem('gs_sessao',JSON.stringify({token:d.token,nome:d.nome,papel:d.papel,pagina:'portal',escola:d.escola,criada:Date.now()})); }catch(e){}
     carregar();
   })
-  .catch(function(){ $('#root').innerHTML='<div class="carregar">Sem ligação ao servidor do Gescolar. Na primeira vez do dia pode demorar alguns segundos. <a class="link" href="">Tentar de novo</a></div>'; });
+  .catch(function(){
+    var semNada=function(){ $('#root').innerHTML='<div class="carregar">Sem ligação ao servidor do Gescolar. Na primeira vez do dia pode demorar alguns segundos. <a class="link" href="">Tentar de novo</a></div>'; };
+    if(!OFF){ semNada(); return; }
+    OFF.temInicio().then(function(tem){ if(tem && SES.pagina==='portal') carregar(); else semNada(); }, semNada);
+  });
 })();
 </script>
 </body>

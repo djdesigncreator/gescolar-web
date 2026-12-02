@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Direcção · Gescolar</title>
 <link rel="icon" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="gescolar.css">
@@ -114,6 +116,7 @@ textarea.inp{height:auto;min-height:130px;padding:10px;line-height:1.45;resize:v
 <body>
 <div id="root"><div class="carregar"><div class="spinner"></div>A abrir o painel…</div></div>
 <div class="toasts" id="toasts"></div>
+<script src="offline.js" charset="utf-8"></script>
 <script src="checkout.js" charset="utf-8"></script>
 <script src="pauta.js" charset="utf-8"></script>
 <script src="chamada.js" charset="utf-8"></script>
@@ -161,9 +164,22 @@ function termoTec(classico,f){ var T=classico?{s:'disciplina',p:'disciplinas',S:
 var SES = null;
 try{ SES = JSON.parse(localStorage.getItem('gs_sessao')||'null'); }catch(e){}
 if(!SES || !SES.token){ location.replace('entrar.html'); return; }
-function sair(){ try{ localStorage.removeItem('gs_sessao'); }catch(e){} location.replace('entrar.html'); }
+// v6.5 · modo offline: sem internet, a Direcção consulta o que já abriu neste aparelho e pode registar chamadas, notas e pagamentos em numerário.
+// Ficam numa fila neste aparelho e seguem quando a rede voltar. Ao sair, as cópias são apagadas; a fila fica.
+function sair(){ try{ localStorage.removeItem('gs_sessao'); }catch(e){} var vai=function(){ location.replace('entrar.html'); }; if(OFF){ var t=setTimeout(vai,1500); OFF.limpar().then(function(){ clearTimeout(t); vai(); },vai); } else vai(); }
+function donoSessao(){ try{ var c=JSON.parse(decodeURIComponent(escape(atob(String(SES.token).split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))))); return String(c.u||c.id||SES.nome||''); }catch(e){ return String(SES.nome||''); } }
+var OFF = window.GSOffline ? GSOffline.criar({ proxy:PROXY, token:function(){ return SES.token; }, dono:donoSessao(), sair:function(){ sair(); }, inicio:'/painel', baixo:88,
+  aviso:function(m){ toast(m); },
+  naFila:function(it){ toast('Sem internet: ficou guardado neste aparelho e segue quando a rede voltar'); },
+  enviado:function(it,d){ if(it.rota==='/pagar-balcao' && d && d.documento) setTimeout(function(){ toast('Recibo definitivo '+d.documento+' emitido'+(it.corpo.provisorio?' (provisório '+it.corpo.provisorio+')':'')); },900); },
+  textoSemRede:'Pode consultar o que já abriu neste aparelho e registar chamadas, notas e pagamentos em numerário. Fica tudo guardado aqui e segue sozinho quando a internet voltar. Matrículas, M-Pesa, e-Mola, cartão e SMS precisam de internet.',
+  ler:{'/anual-turma':1,'/assinatura':1,'/aulas-praticas':1,'/autorizados':1,'/avaliacao-regras':1,'/chamada':1,'/chamadas-dia':1,'/cobranca':1,'/codigo-licoes':1,'/codigo-perguntas':1,'/codigo-resultados':1,'/comunicados':1,'/cursos':1,'/disciplinas':1,'/ensino-cursos':1,'/equipa':1,'/escola-dados':1,'/estudante-documentos':1,'/estudantes':1,'/exames':1,'/horarios':1,'/inscricoes-online':1,'/instruendos':1,'/links':1,'/matricula-opcoes':1,'/matriculas-config':1,'/pagamentos':1,'/painel':1,'/painel-indicadores':1,'/pauta':1,'/pautas-turma':1,'/plano':1,'/planos':1,'/presencas':1,'/professores':1,'/propinas':1,'/relatorio':1,'/saldo':1,'/sms-saldo':1,'/tecnico-percurso':1,'/tecnico-turma':1,'/teoricas':1,'/turmas':1,'/viaturas':1,'/inscricao-processo':1},
+  escrever:{'/chamada-guardar':GSOffline.regras.chamada('/chamada'), '/pauta-guardar':GSOffline.regras.pauta('/pauta'), '/pagar-balcao':GSOffline.regras.balcao('/propinas')} }) : null;
+if(window.GSOffline) GSOffline.instalar();
+function codigoCurto(n){ var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<n;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
 
 function api(rota, corpo){
+  if(OFF) return OFF.api(rota, corpo);
   return fetch(PROXY+rota, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+SES.token}, body:JSON.stringify(corpo||{}) })
     .then(function(r){ return r.json().catch(function(){ return {ok:false,erro:'Resposta inválida do servidor.'}; }).then(function(d){ if(r.status===401){ sair(); } return d; }); })
     .catch(function(){ return {ok:false, erro:'Sem ligação ao servidor. Verifique a internet e tente de novo.'}; });
@@ -745,7 +761,8 @@ function cobrar(e){
       var btn=this, ids=Object.keys(sel);
       if(ti && tel.length!==9){ $('#c-err').innerHTML=erroCaixa('Escreva o número do encarregado com 9 dígitos.'); return; }
       aGravar(btn,true);
-      if(met==='balcao'){ api('/pagar-balcao',{propinas:ids}).then(function(r){ if(!r.ok){ aGravar(btn,false); $('#c-err').innerHTML=erroCaixa(r.erro); return; } sucessoPag(r.documento,r.total,'balcao',r.pagamento); }); return; }
+      if(met==='balcao'){ var hj=new Date(), prov='PROV-'+String(hj.getFullYear()).slice(2)+String(hj.getMonth()+1).padStart(2,'0')+String(hj.getDate()).padStart(2,'0')+'-'+codigoCurto(4), itens=abertas.filter(function(p){ return sel[p.id]; }).map(function(p){ return {d:p.descricao||MESES_L[p.mes]||'', v:p.total}; });
+        api('/pagar-balcao',{propinas:ids, idem:'cx_'+Date.now().toString(36)+'_'+codigoCurto(10), provisorio:prov, info:{total:total(), nome:e.nome, numero:e.numero||'', itens:itens}}).then(function(r){ if(!r.ok){ aGravar(btn,false); $('#c-err').innerHTML=erroCaixa(r.erro); return; } if(r.offline){ sucessoProvisorio(prov, total(), e, itens); return; } sucessoPag(r.documento,r.total,'balcao',r.pagamento); }); return; }
       api('/pagar',{propinas:ids, metodo:met, numero:tel, nome:e.encarregado?e.encarregado.nome:e.nome}).then(function(r){
         if(!r.ok){ aGravar(btn,false); $('#c-err').innerHTML=erroCaixa(r.erro); return; }
         esperar(r, met);
@@ -786,6 +803,22 @@ function esperar(r, met){
       setTimeout(verificar, 4000);
     });
   })();
+}
+// v6.5: pagamento em numerário registado sem internet → recibo provisório. O definitivo (com número) é emitido quando a rede voltar.
+function reciboProvisorioHTML(prov, valor, e, itens){ var E=S.escola||{};
+  return '<div class="cab"><div><b style="font-size:16px">'+esc(E.nome||'')+'</b><div class="muted">Emitido sem ligação à internet · '+new Date().toLocaleString('pt-PT')+'</div></div></div>'+
+    '<h1>Recibo provisório <span style="font-family:monospace">'+esc(prov)+'</span></h1>'+
+    '<table style="margin-top:12px"><tr><th style="width:30%">Estudante</th><td>'+esc(e.nome)+(e.numero?' · n.º '+esc(e.numero):'')+'</td></tr><tr><th>Forma de pagamento</th><td>Numerário, na secretaria</td></tr><tr><th>Recebido por</th><td>'+esc(S.nome||'')+'</td></tr></table>'+
+    '<table style="margin-top:12px"><thead><tr><th>Descrição</th><th class="r">Valor</th></tr></thead><tbody>'+itens.map(function(i){ return '<tr><td>'+esc(i.d)+'</td><td class="r">'+mt(i.v)+'</td></tr>'; }).join('')+'<tr><th>Total recebido</th><th class="r">'+mt(valor)+'</th></tr></tbody></table>'+
+    '<p style="margin-top:14px">Este documento comprova a entrega do valor acima. <b>Não substitui a factura-recibo</b>, que será emitida com número definitivo assim que a escola tiver ligação à internet.</p>'+
+    '<div class="ass"><div>A Secretaria</div><div>O(A) Encarregado(a)</div></div>'; }
+function sucessoProvisorio(prov, valor, e, itens){
+  modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--warn);display:grid;place-items:center;margin:0 auto;color:#fff">'+ic('check','width="30" height="30"')+'</div>'+
+    '<h3 style="margin-top:14px;font-size:20px">Pagamento guardado neste aparelho</h3><p class="muted">'+mt(valor)+' · Numerário<br>Recibo provisório <b class="mono" style="color:var(--ink)">'+esc(prov)+'</b></p>'+
+    '<p class="small muted" style="margin:8px 0 0">Sem internet. A factura-recibo com número definitivo é emitida sozinha quando a rede voltar. Não feche a sessão antes disso.</p></div>'+
+    '<div class="modal-f"><button class="btn" id="s-prov">'+ic('download')+'Imprimir recibo provisório</button><button class="btn pri" data-fechar>Fechar</button></div>');
+  $('#s-prov').onclick=function(){ janelaImprimir('Recibo provisório '+prov, reciboProvisorioHTML(prov, valor, e, itens)); };
+  $$('[data-fechar]').forEach(function(b){ b.onclick=function(){ fechar(); voltarCobranca(); }; });
 }
 function sucessoPag(doc, valor, met, pid){
   modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;color:#fff">'+ic('check','width="30" height="30"')+'</div>'+
@@ -2522,7 +2555,12 @@ fetch(PROXY+'/sessao',{method:'POST',headers:{'Content-Type':'application/json',
     SES.token=d.token; try{ localStorage.setItem('gs_sessao', JSON.stringify({token:d.token,nome:d.nome,papel:d.papel,pagina:d.pagina,escola:d.escola,criada:Date.now()})); }catch(e){}
     casca();
   })
-  .catch(function(){ $('#root').innerHTML='<div class="carregar">Sem ligação ao servidor do Gescolar. Na primeira vez do dia pode demorar alguns segundos. <a class="link" href="">Tentar de novo</a></div>'; });
+  .catch(function(){
+    // v6.5: sem rede, abre com o que está guardado neste aparelho (se esta conta já o abriu aqui)
+    var semNada=function(){ $('#root').innerHTML='<div class="carregar">Sem ligação ao servidor do Gescolar. Na primeira vez do dia pode demorar alguns segundos. <a class="link" href="">Tentar de novo</a></div>'; };
+    if(!OFF || SES.pagina!=='direccao' || !SES.escola){ semNada(); return; }
+    OFF.temInicio().then(function(tem){ if(!tem){ semNada(); return; } S.escola=SES.escola; S.nome=SES.nome||''; S.papel=SES.papel||'Direccao'; S.plataforma=false; casca(); }, semNada);
+  });
 document.addEventListener('click',function(e){ var sd=$('#side'); if(sd && !e.target.closest('#side') && !e.target.closest('#menu')) sd.classList.remove('open'); });
 })();
 </script>

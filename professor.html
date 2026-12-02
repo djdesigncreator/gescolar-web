@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#0B2A4A">
 <title>Gescolar · Professor</title>
 <link rel="icon" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="gescolar.css">
@@ -135,6 +137,7 @@ label.pt-it{cursor:pointer}
 <body>
 <div id="root"><div class="carregar"><div class="spinner"></div>A abrir…</div></div>
 <div class="toasts" id="toasts"></div>
+<script src="offline.js" charset="utf-8"></script>
 <script src="pauta.js" charset="utf-8"></script>
 <script src="chamada.js" charset="utf-8"></script>
 <script src="chat.js" charset="utf-8"></script>
@@ -162,11 +165,31 @@ function triActual(){ var m=new Date().getMonth()+1; return m<=5?1:(m<=8?2:3); }
 /* ---------- sessão ---------- */
 var SES=null; try{ SES=JSON.parse(localStorage.getItem('gs_sessao')||'null'); }catch(e){}
 if(!SES || !SES.token){ location.replace('acesso.html'); return; }
-function sair(){ try{ localStorage.removeItem('gs_sessao'); }catch(e){} location.replace('acesso.html'); }
+// v6.4: ao sair, as cópias guardadas neste aparelho (listas de alunos, notas) são apagadas. O que estiver por enviar fica na fila e segue quando voltar a entrar.
+function sair(){ try{ localStorage.removeItem('gs_sessao'); }catch(e){} var vai=function(){ location.replace('acesso.html'); }; if(OFF){ var t=setTimeout(vai,1500); OFF.limpar().then(function(){ clearTimeout(t); vai(); },vai); } else vai(); }
+/* ---------- modo offline (v6.4): offline.js guarda cópias para ler sem rede e põe a chamada e as notas numa fila ---------- */
+function donoSessao(){ try{ var c=JSON.parse(decodeURIComponent(escape(atob(String(SES.token).split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))))); return String(c.u||c.id||SES.nome||''); }catch(e){ return String(SES.nome||''); } }
+var OFF = window.GSOffline ? GSOffline.criar({ proxy:PROXY, token:function(){ return SES.token; }, dono:donoSessao(), sair:function(){ sair(); }, aviso:function(m){ toast(m); }, inicio:'/prof/inicio',
+  textoSemRede:'Pode continuar a fazer a chamada e a lançar notas. Fica tudo guardado neste aparelho e segue sozinho quando a internet voltar.',
+  ler:{'/prof/inicio':1,'/prof/chamada':1,'/prof/pauta':1,'/prof/planos':1,'/prof/plano':1,'/prof/diario':1},
+  escrever:{'/prof/chamada-guardar':GSOffline.regras.chamada('/prof/chamada'), '/prof/pauta-guardar':GSOffline.regras.pauta('/prof/pauta')} }) : null;
+if(window.GSOffline) GSOffline.instalar();
 function api(rota,corpo){
+  if(OFF) return OFF.api(rota,corpo);
   return fetch(PROXY+rota,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SES.token},body:JSON.stringify(corpo||{})})
     .then(function(r){ return r.json().catch(function(){ return {ok:false,erro:'Resposta inválida do servidor.'}; }).then(function(d){ if(r.status===401) sair(); return d; }); })
     .catch(function(){ return {ok:false,erro:'Sem ligação ao servidor. Verifique a internet e tente de novo.'}; });
+}
+function hojeLocal(){ var n=new Date(); return { data:n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'), dia:n.getDay() }; }
+// deixa prontas neste aparelho as chamadas dos próximos 7 dias e as pautas do período, para abrirem sem rede
+function prepararOffline(d){
+  if(!OFF || d._offline) return;
+  var L=[], base=new Date(d.hoje.data+'T12:00:00Z');
+  for(var n=0;n<7;n++){ var x=new Date(base); x.setUTCDate(x.getUTCDate()+n); var dia=x.getUTCDay(), dt=x.toISOString().slice(0,10);
+    if(dia!==0) (d.titular||[]).forEach(function(t){ L.push(['/prof/chamada',{turma:t.turma, data:dt, tempo:99}]); });
+    (d.aulas||[]).forEach(function(a){ if(a.dia===dia) L.push(['/prof/chamada',{turma:a.turma_id, data:dt, tempo:a.tempo}]); }); }
+  (d.turmas||[]).forEach(function(t){ if(!t.esc) L.push(['/prof/pauta',{turma:t.turma, disciplina:t.disciplina, trimestre:(t.sem&&S.tri>2)?2:S.tri}]); });
+  OFF.preparar(L.slice(0,80));
 }
 
 var S={ d:null, aba:'inicio', par:'', tri:triActual(), ed:null, dia:0 };
@@ -187,7 +210,8 @@ window.addEventListener('beforeunload',function(e){ if(sujo()){ e.preventDefault
 function carregar(){
   api('/prof/inicio').then(function(d){
     if(!d.ok){ $('#root').innerHTML='<div class="carregar">'+esc(d.erro||'Não foi possível abrir.')+' <a class="link" href="">Tentar de novo</a></div>'; return; }
-    S.d=d; casca();
+    if(d._offline){ var hl=hojeLocal(); if(!d.hoje || d.hoje.data!==hl.data){ (d.aulas||[]).forEach(function(a){ a.chamada=false; }); (d.titular||[]).forEach(function(t){ t.chamada=false; }); } d.hoje=Object.assign({}, d.hoje||{}, hl); }
+    S.d=d; casca(); prepararOffline(d);
   });
 }
 function casca(){
@@ -198,7 +222,7 @@ function casca(){
     '<nav class="pt-tabs">'+abasP().map(function(a){ return '<button class="'+(S.aba===a[0]?'on':'')+'" data-aba="'+a[0]+'">'+ic(a[2])+a[1]+'</button>'; }).join('')+'</nav>'+
     '</div></header><main class="pt-main'+(S.aba==='notas'?' largo':'')+'" id="pg"></main>'+
     '<nav class="pt-nav'+(abasP().length>6?' mt':'')+'" style="grid-template-columns:repeat('+abasP().length+',1fr)">'+abasP().map(function(a){ return '<button class="'+(S.aba===a[0]?'on':'')+'" data-aba="'+a[0]+'">'+ic(a[2])+a[1]+'</button>'; }).join('')+'</nav></div>';
-  $('#sair').onclick=function(){ if(sujo() && !confirm('Tem notas por guardar. Sair mesmo assim?')) return; sair(); };
+  $('#sair').onclick=function(){ if(sujo() && !confirm('Tem notas por guardar. Sair mesmo assim?')) return; var n=OFF?OFF.estado().pendentes:0; if(n && !confirm('Tem '+n+' alteração(ões) por enviar. Ficam guardadas neste aparelho e seguem quando voltar a entrar com internet. Sair mesmo assim?')) return; sair(); };
   $$('[data-aba]').forEach(function(b){ b.onclick=function(){ ir(b.getAttribute('data-aba')); }; });
   if(!abasP().some(function(a){ return a[0]===S.aba; })) S.aba='inicio';
   ({inicio:soInstrutor()?pInicioInstrutor:pInicio,chamada:pChamada,notas:pNotas,horario:pHorario,avisos:pAvisos,praticas:pPraticas,diario:pDiario,codigo:pCodigoProf,chat:pChat,planos:pPlanos,online:pOnline}[S.aba]||pInicio)();
@@ -258,7 +282,7 @@ function pChamada(){
       if(vez!==S.vez || !el0.isConnected) return;   // o professor já mudou de aula ou de página
       if(!r.ok){ $('#ch').innerHTML='<div class="msg-err">'+esc(r.erro)+'</div>'; return; }
       S.ch=GSChamada.montar($('#ch'), r.chamada, { hoje:hoje, aviso:toast,
-        guardar:function(m,sum,sms){ return api('/prof/chamada-guardar',{turma:p[0], data:S.chData, tempo:+p[1], marcas:m, sumario:sum, sms:sms}); },
+        guardar:function(m,sum,sms){ return api('/prof/chamada-guardar',{turma:p[0], data:S.chData, tempo:+p[1], marcas:m, sumario:sum, sms:sms}).then(function(r){ if(r&&r.offline) setTimeout(function(){ toast('Sem internet: a chamada ficou guardada neste aparelho e segue quando a rede voltar'+(sms?'. Os SMS só são enviados se a rede voltar hoje.':'')); },700); return r; }); },
         depois:function(){ if(S.chData===hoje){ S.d.aulas.forEach(function(a){ if(a.turma_id===p[0] && a.tempo===+p[1] && a.dia===d.hoje.dia) a.chamada=true; }); if(+p[1]===99) TIT.forEach(function(t){ if(t.turma===p[0]) t.chamada=true; }); } } });
     });
   }
@@ -285,7 +309,7 @@ function pNotas(){
     api('/prof/pauta',{turma:p[0], disciplina:p[1], trimestre:S.tri}).then(function(r){
       if(vez!==S.vez || !el0.isConnected) return;
       if(!r.ok){ $('#ed').innerHTML='<div class="msg-err">'+esc(r.erro)+'</div>'; return; }
-      S.ed=GSPauta.montar($('#ed'), r.pauta, { aviso:toast, guardar:function(g,pub){ return api('/prof/pauta-guardar',{turma:p[0], disciplina:p[1], trimestre:S.tri, grelha:g, publicado:pub}); },
+      S.ed=GSPauta.montar($('#ed'), r.pauta, { aviso:toast, guardar:function(g,pub){ return api('/prof/pauta-guardar',{turma:p[0], disciplina:p[1], trimestre:S.tri, grelha:g, publicado:pub}).then(function(r){ if(r&&r.offline) setTimeout(function(){ toast('Sem internet: as notas ficaram guardadas neste aparelho e seguem quando a rede voltar'); },700); return r; }); },
         ia:function(g,todas){ return api('/prof/ia-apreciacoes',{turma:p[0], disciplina:p[1], trimestre:S.tri, grelha:g, todas:!!todas}); } });
     });
   }
@@ -541,7 +565,12 @@ fetch(PROXY+'/sessao',{method:'POST',headers:{'Content-Type':'application/json',
     SES.token=d.token; try{ localStorage.setItem('gs_sessao',JSON.stringify({token:d.token,nome:d.nome,papel:d.papel,pagina:'professor',escola:d.escola,criada:Date.now()})); }catch(e){}
     carregar();
   })
-  .catch(function(){ $('#root').innerHTML='<div class="carregar">Sem ligação ao servidor do Gescolar. Na primeira vez do dia pode demorar alguns segundos. <a class="link" href="">Tentar de novo</a></div>'; });
+  .catch(function(){
+    // v6.4: sem rede, abre com o que está guardado neste aparelho (se já tiver sido aberto aqui com esta conta)
+    var semNada=function(){ $('#root').innerHTML='<div class="carregar">Sem ligação ao servidor do Gescolar. Na primeira vez do dia pode demorar alguns segundos. <a class="link" href="">Tentar de novo</a></div>'; };
+    if(!OFF){ semNada(); return; }
+    OFF.temInicio().then(function(tem){ if(tem && SES.pagina==='professor') carregar(); else semNada(); }, semNada);
+  });
 })();
 </script>
 </body>

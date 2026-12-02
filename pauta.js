@@ -3,7 +3,8 @@
                                      ia: function(grelha, todas){ return Promise<{ok, erro, apreciacoes:{id:texto}, feitas, usados, limite}> } (opcional) })
    v5.9: cada estudante tem uma apreciação (grelha.obs[id]; na escolinha é a observação notas[id].o). O botão «Apreciações com IA» sugere-as.
    pauta = { turma:{nome}, disciplina:{nome,cor}, trimestre, estudantes:[{id,nome,numero}], grelha:{colunas,notas}, publicado, actualizado_por, regras:{aprovacao} }
-   Média do trimestre: MT = (2 x MACS + ACP) / 3 ; sem ACP, MT = MACS */
+   Média do trimestre: MT = (2 x MACS + AT) / 3 ; sem AT, MT = MACS (v6.2: a coluna de tipo ACP mostra-se como AT, avaliação trimestral)
+   v5.29: ensino técnico-profissional → avaliação por competências (C / AC por resultado de aprendizagem, reavaliação) */
 (function(){
 'use strict';
 var CSS = '' +
@@ -208,12 +209,128 @@ function montarSemestral(el, P, op){
   return { sujo:function(){ return sujo; } };
 }
 
+/* Ensino técnico-profissional (v5.29): avaliação por competências — modelo do QNQP / ANEP
+   Cada resultado de aprendizagem (RA) é avaliado a partir de evidências: C = Competente · AC = Ainda não competente.
+   Quem fica AC tem reavaliação. Módulo Competente = todos os RA Competentes. Classificação 0–20 opcional. */
+var EST_COMP={sem:['Sem avaliação','muted'],curso:['Em avaliação','info'],competente:['Competente','ok'],recuperacao:['Em recuperação','warn'],anc:['Ainda não competente','bad']};
+var RES_C={C:'Competente',AC:'Ainda não competente'};
+function resultadoComp(ras, l){
+  var c=0, ac=0, rec=0, falta=0; l=l||{};
+  ras.forEach(function(r){ var f=l['r_'+r.id]||l[r.id]; if(!f) falta++; else if(f==='C') c++; else if(l['r_'+r.id]) ac++; else rec++; });
+  var estado=!ras.length||(c+ac+rec===0)?'sem':ac?'anc':rec?'recuperacao':falta?'curso':'competente';
+  return { estado:estado, c:c, total:ras.length, nota: typeof l.nota==='number'?l.nota:null };
+}
+var CSS_COMP=''+
+'.gc-ra{display:inline-flex;flex-direction:column;gap:3px;align-items:center}'+
+'.gc-b{min-width:46px;height:30px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--muted);font:700 12.5px var(--f-mono);cursor:pointer;padding:0 6px}'+
+'.gc-b.C{background:var(--ok);border-color:transparent;color:#fff}'+
+'.gc-b.AC{background:var(--bad);border-color:transparent;color:#fff}'+
+'.gc-r{min-width:46px;height:24px;border:1px dashed var(--warn,#B7791F);border-radius:6px;background:var(--surface);color:var(--warn,#B7791F);font:700 11px var(--f-mono);cursor:pointer;padding:0 5px}'+
+'.gc-r.C{background:var(--ok);border:1px solid transparent;color:#fff}.gc-r.AC{background:var(--bad);border:1px solid transparent;color:#fff}'+
+'.gp th.ra{white-space:normal;min-width:96px;max-width:150px;text-transform:none;letter-spacing:0;font-size:11.5px;line-height:1.25;vertical-align:bottom}'+
+'.gp th.ra small{display:block;color:var(--muted);font-weight:500;margin-top:2px}'+
+'.gp th.ra button{margin-top:4px;font:600 10.5px var(--f-body);border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--blue);padding:2px 6px;cursor:pointer}'+
+'.gc-ed{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--surface)}'+
+'.gc-ed .lin{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}'+
+'.gc-ed .lin:last-child{border-bottom:0}'+
+'.gc-ed .lin input[type=text]{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:500 14px var(--f-body);background:var(--surface);color:var(--ink)}'+
+'.gc-ed .evs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}'+
+'.gc-ed .evs label{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;cursor:pointer}'+
+'.gc-ed .evs input{margin:0}'+
+'.gc-ed .cod{font:700 12px var(--f-mono);color:var(--muted);padding-top:10px}'+
+'@media print{.gc-ed{display:none}.gp th.ra button{display:none}.gc-b,.gc-r{border:0!important;background:none!important;color:var(--ink)!important}}';
+function montarCompetencias(el, P, op){
+  estilo(); op=op||{};
+  if(!document.getElementById('gc-css')){ var st=document.createElement('style'); st.id='gc-css'; st.textContent=CSS_COMP; document.head.appendChild(st); }
+  var EV=P.evidencias||['Observação da prática','Prova prática','Teste escrito','Oral','Portfólio','Projecto','Trabalho'];
+  var G=JSON.parse(JSON.stringify(P.grelha||{})); G.modo='competencias'; G.ras=G.ras||[]; G.notas=G.notas||{}; G.obs=G.obs||{};
+  var pub=!!P.publicado, sujo=false, aGuardar=false, novas={}, verEd=!G.ras.length || G.ras.every(function(r){ return /^Resultado de aprendizagem \d+$/.test(r.nome); });
+  function marcarSujo(v){ sujo=v; var b=el.querySelector('[data-gp=save]'); if(b) b.textContent='Guardar'+(sujo?' *':''); if(op.sujo) op.sujo(sujo); }
+  function proxId(){ var n=1; while(G.ras.some(function(r){ return r.id==='ra'+n; })) n++; return 'ra'+n; }
+  function editor(){
+    return '<div class="gc-ed"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px"><b>Resultados de aprendizagem do módulo</b>'+
+      '<span><button class="btn sm" type="button" data-gc="addra"'+(G.ras.length>=15?' disabled':'')+'>+ Resultado</button> <button class="btn sm" type="button" data-gc="fecharEd">Fechar</button></span></div>'+
+      '<p class="small muted" style="margin:0 0 6px">Escreva os resultados de aprendizagem como estão no programa do módulo (ANEP) e marque as evidências usadas para avaliar cada um.</p>'+
+      G.ras.map(function(r,i){ return '<div class="lin"><div class="cod">RA'+(i+1)+'</div><div><input type="text" maxlength="120" data-gc-n="'+i+'" value="'+esc(r.nome)+'" aria-label="Resultado de aprendizagem '+(i+1)+'">'+
+        '<div class="evs">'+EV.map(function(v){ return '<label><input type="checkbox" data-gc-ev="'+i+'" value="'+esc(v)+'"'+((r.ev||[]).indexOf(v)>=0?' checked':'')+'>'+esc(v)+'</label>'; }).join('')+'</div></div>'+
+        '<button class="btn sm" type="button" data-gc-del="'+i+'" title="Tirar este resultado"'+(G.ras.length<2?' disabled':'')+'>Tirar</button></div>'; }).join('')+'</div>';
+  }
+  function desenhar(erro){
+    var cab=P.disciplina.codigo?esc(P.disciplina.codigo)+' · ':'';
+    el.innerHTML='<div class="gp-top"><div><h3>'+cab+esc(P.disciplina.nome)+' · '+esc(P.turma.nome)+'</h3><div class="gp-sub">'+SEM[P.trimestre]+' · avaliação por competências'+(P.disciplina.horas?' · '+P.disciplina.horas+' h':'')+(P.disciplina.creditos?' · '+P.disciplina.creditos+' créditos':'')+' · '+P.estudantes.length+' formandos'+(P.actualizado_por?' · última gravação: '+esc(P.actualizado_por):'')+'</div></div>'+
+      '<div class="gp-acts">'+botaoIA(P,op)+'<button class="btn sm" type="button" data-gc="ed">'+(verEd?'Esconder':'Resultados de aprendizagem')+'</button>'+
+      '<label class="gp-pub"><input type="checkbox" data-gp="pub"'+(pub?' checked':'')+'> Publicar aos formandos</label><button class="btn" type="button" data-gp="print">Imprimir</button>'+
+      '<button class="btn pri" type="button" data-gp="save">Guardar'+(sujo?' *':'')+'</button></div></div>'+
+      (erro?'<div class="gp-err">'+esc(erro)+'</div>':'')+(verEd?editor():'')+
+      (P.estudantes.length? '<div class="gp-wrap"><table class="gp"><thead><tr><th class="nm">Formando</th>'+
+        G.ras.map(function(r,i){ return '<th class="ra" title="'+esc(r.nome)+'">RA'+(i+1)+'<small>'+esc(r.nome.length>40?r.nome.slice(0,39)+'…':r.nome)+'</small><button type="button" data-gc-todos="'+i+'" title="Marcar Competente a todos os formandos sem avaliação neste resultado">Todos C</button></th>'; }).join('')+
+        '<th>Classif.<br><span style="text-transform:none;font-weight:500">0–20 (opc.)</span></th><th>Resultado do módulo</th><th style="text-align:left">Apreciação</th></tr></thead><tbody>'+
+        P.estudantes.map(function(e,ri){ var l=G.notas[e.id]||{};
+          return '<tr data-e="'+esc(e.id)+'"><td class="nm"><b>'+esc(e.nome)+'</b><small>'+esc(e.numero)+'</small></td>'+
+            G.ras.map(function(r){ var v=l[r.id]||'', rv=l['r_'+r.id]||'';
+              return '<td><div class="gc-ra"><button type="button" class="gc-b '+v+'" data-gc-v="'+ri+'|'+r.id+'" title="Clique: — → C → AC" aria-label="'+esc(r.nome)+' de '+esc(e.nome)+'">'+(v||'—')+'</button>'+
+                (v==='AC'?'<button type="button" class="gc-r '+rv+'" data-gc-r="'+ri+'|'+r.id+'" title="Reavaliação (recuperação)">Reav. '+(rv||'—')+'</button>':'')+'</div></td>'; }).join('')+
+            '<td><input inputmode="decimal" maxlength="4" data-gc-nota="'+ri+'" value="'+(typeof l.nota==='number'?String(l.nota).replace('.',','):'')+'" aria-label="Classificação de '+esc(e.nome)+'"></td>'+
+            '<td data-m="sit"></td>'+celAp(G,e,ri,novas)+'</tr>'; }).join('')+'</tbody></table></div>'
+        : '<div class="gp-err" style="background:var(--surface2,#EEF2F8);color:var(--muted)">Esta turma ainda não tem formandos matriculados.</div>')+
+      '<div class="gp-foot" data-gp="foot"></div>'+
+      '<p class="gp-hint small muted" style="margin:10px 0 0">Cada resultado de aprendizagem: <b>C</b> Competente ou <b>AC</b> Ainda não competente, a partir das evidências. Quem fica AC faz a reavaliação (recuperação). O módulo fica Competente quando todos os resultados são C. 1 crédito = 10 horas.</p>';
+    P.estudantes.forEach(function(e){ linha(e.id); }); rodape(); ligar();
+  }
+  function linha(eid){
+    var tr=el.querySelector('tr[data-e="'+String(eid).replace(/["\\]/g,'\\$&')+'"]'); if(!tr) return;
+    var m=resultadoComp(G.ras, G.notas[eid]), s=EST_COMP[m.estado];
+    tr.querySelector('[data-m=sit]').innerHTML='<span class="pill '+s[1]+'">'+s[0]+'</span>'+(m.total?'<div class="small muted" style="margin-top:3px">'+m.c+' de '+m.total+' RA</div>':'');
+  }
+  function rodape(){
+    var f=el.querySelector('[data-gp=foot]'); if(!f) return; var c={}; P.estudantes.forEach(function(e){ var m=resultadoComp(G.ras,G.notas[e.id]); c[m.estado]=(c[m.estado]||0)+1; });
+    f.innerHTML=['competente','recuperacao','anc','curso','sem'].map(function(k){ return '<span>'+EST_COMP[k][0]+': <b>'+(c[k]||0)+'</b></span>'; }).join('');
+  }
+  function ciclo(v){ return v===''?'C':v==='C'?'AC':''; }
+  function ligar(){
+    Array.prototype.forEach.call(el.querySelectorAll('[data-gc-v]'),function(b){ b.onclick=function(){ var p=b.getAttribute('data-gc-v').split('|'), e=P.estudantes[+p[0]], l=G.notas[e.id]=G.notas[e.id]||{}, nv=ciclo(l[p[1]]||'');
+      if(nv) l[p[1]]=nv; else delete l[p[1]]; if(nv!=='AC') delete l['r_'+p[1]]; marcarSujo(true); desenhar(); var n=el.querySelector('[data-gc-v="'+p.join('|')+'"]'); if(n) n.focus(); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-gc-r]'),function(b){ b.onclick=function(){ var p=b.getAttribute('data-gc-r').split('|'), e=P.estudantes[+p[0]], l=G.notas[e.id]=G.notas[e.id]||{}, k='r_'+p[1], nv=ciclo(l[k]||'');
+      if(nv) l[k]=nv; else delete l[k]; marcarSujo(true); desenhar(); var n=el.querySelector('[data-gc-r="'+p.join('|')+'"]'); if(n) n.focus(); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-gc-todos]'),function(b){ b.onclick=function(){ var r=G.ras[+b.getAttribute('data-gc-todos')], n=0;
+      P.estudantes.forEach(function(e){ var l=G.notas[e.id]=G.notas[e.id]||{}; if(!l[r.id]){ l[r.id]='C'; n++; } }); if(n){ marcarSujo(true); desenhar(); } if(op.aviso) op.aviso(n?n+' formando(s) marcados Competentes em RA'+(G.ras.indexOf(r)+1):'Todos já têm avaliação neste resultado.'); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-gc-nota]'),function(inp){ inp.oninput=function(){ var e=P.estudantes[+inp.getAttribute('data-gc-nota')], v=ler(inp.value), l=G.notas[e.id]=G.notas[e.id]||{};
+      inp.classList.toggle('mau', isNaN(v)); if(v===null||isNaN(v)) delete l.nota; else l.nota=v; marcarSujo(true); }; inp.onfocus=function(){ inp.select(); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-gc-n]'),function(i){ i.oninput=function(){ G.ras[+i.getAttribute('data-gc-n')].nome=i.value.slice(0,120); marcarSujo(true); }; i.onchange=function(){ desenhar(); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-gc-ev]'),function(c){ c.onchange=function(){ var r=G.ras[+c.getAttribute('data-gc-ev')]; r.ev=r.ev||[]; var k=r.ev.indexOf(c.value); if(c.checked&&k<0) r.ev.push(c.value); if(!c.checked&&k>=0) r.ev.splice(k,1); marcarSujo(true); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-gc-del]'),function(b){ b.onclick=function(){ var i=+b.getAttribute('data-gc-del'), r=G.ras[i];
+      var tem=P.estudantes.some(function(e){ return (G.notas[e.id]||{})[r.id]; });
+      if(tem && !window.confirm('Este resultado já tem avaliações. Tirar mesmo assim? As avaliações dele são apagadas.')) return;
+      G.ras.splice(i,1); Object.keys(G.notas).forEach(function(k){ delete G.notas[k][r.id]; delete G.notas[k]['r_'+r.id]; }); marcarSujo(true); desenhar(); }; });
+    var a=el.querySelector('[data-gc=addra]'); if(a) a.onclick=function(){ G.ras.push({id:proxId(), nome:'Resultado de aprendizagem '+(G.ras.length+1), ev:['Observação da prática','Prova prática']}); marcarSujo(true); desenhar(); var ins=el.querySelectorAll('[data-gc-n]'); if(ins.length){ ins[ins.length-1].focus(); ins[ins.length-1].select(); } };
+    var fe=el.querySelector('[data-gc=fecharEd]'); if(fe) fe.onclick=function(){ verEd=false; desenhar(); };
+    el.querySelector('[data-gc=ed]').onclick=function(){ verEd=!verEd; desenhar(); };
+    ligarAp(el, P, G, novas, marcarSujo);
+    ligarIA(el, P, op, { grelha:function(){ return G; }, notas:function(id){ return resultadoComp(G.ras,G.notas[id]).estado!=='sem'; },
+      tem:function(id){ return !!String(G.obs[id]||'').trim(); }, aplicar:function(m){ Object.keys(m).forEach(function(id){ G.obs[id]=m[id]; novas[id]=1; }); marcarSujo(true); desenhar(); } });
+    el.querySelector('[data-gp=pub]').onchange=function(){ pub=this.checked; marcarSujo(true); };
+    el.querySelector('[data-gp=print]').onclick=function(){ window.print(); };
+    el.querySelector('[data-gp=save]').onclick=function(){ if(aGuardar) return;
+      if(el.querySelector('input.mau')){ desenhar('Há classificações inválidas (a vermelho). Vão de 0 a 20.'); return; }
+      if(G.ras.some(function(r){ return !String(r.nome||'').trim(); })){ verEd=true; desenhar('Escreva o nome de todos os resultados de aprendizagem.'); return; }
+      var b=this; aGuardar=true; b.disabled=true; b.textContent='A guardar…';
+      op.guardar(G,pub).then(function(r){ aGuardar=false;
+        if(!r||!r.ok){ b.disabled=false; desenhar((r&&r.erro)||'Não foi possível guardar.'); return; }
+        G=JSON.parse(JSON.stringify(r.grelha)); G.notas=G.notas||{}; G.obs=G.obs||{}; G.ras=G.ras||[]; novas={}; pub=!!r.publicado; P.publicado=pub;
+        marcarSujo(false); desenhar(); if(op.aviso) op.aviso(pub?'Avaliação guardada e publicada aos formandos':'Avaliação guardada (ainda não publicada)'); }); };
+  }
+  desenhar();
+  return { sujo:function(){ return sujo; } };
+}
+
 function montar(el, P, op){
+  if(P.modo==='competencias' || (P.grelha && P.grelha.modo==='competencias')) return montarCompetencias(el, P, op);
   if(P.modo==='descritiva' || (P.grelha && P.grelha.modo==='descritiva')) return montarDescritiva(el, P, op);
   if(P.modo==='semestral' || (P.grelha && P.grelha.modo==='semestral')) return montarSemestral(el, P, op);
   estilo(); op=op||{};
   var aprov = (P.regras && P.regras.aprovacao) || 10;
   var G = JSON.parse(JSON.stringify(P.grelha||{colunas:[],notas:{}}));
+  (G.colunas||[]).forEach(function(c){ if(c.tipo==='ACP' && c.nome==='ACP') c.nome='AT'; });
   G.notas = G.notas || {}; G.obs = G.obs || {};
   var pub = !!P.publicado, sujo=false, aGuardar=false, novas={};
   function marcarSujo(v){ sujo=v; var b=el.querySelector('[data-gp=save]'); if(b) b.textContent = 'Guardar'+(sujo?' *':''); if(op.sujo) op.sujo(sujo); }
@@ -226,7 +343,7 @@ function montar(el, P, op){
     el.innerHTML =
       '<div class="gp-top"><div><h3>'+esc(P.disciplina.nome)+' · '+esc(P.turma.nome)+'</h3><div class="gp-sub">'+TRI[P.trimestre]+' · '+P.estudantes.length+' estudantes'+(P.actualizado_por?' · última gravação: '+esc(P.actualizado_por):'')+'</div></div>'+
       '<div class="gp-acts">'+botaoIA(P,op)+'<button class="btn sm" type="button" data-gp="addacs"'+(cols.length>=10?' disabled':'')+'>+ ACS</button>'+
-      (cols.some(function(c){ return c.tipo==='ACP'; })?'':'<button class="btn sm" type="button" data-gp="addacp">+ ACP</button>')+
+      (cols.some(function(c){ return c.tipo==='ACP'; })?'':'<button class="btn sm" type="button" data-gp="addacp">+ AT</button>')+
       '<label class="gp-pub"><input type="checkbox" data-gp="pub"'+(pub?' checked':'')+'> Publicar às famílias</label>'+
       '<button class="btn" type="button" data-gp="print">Imprimir</button>'+
       '<button class="btn pri" type="button" data-gp="save">Guardar'+(sujo?' *':'')+'</button></div></div>'+
@@ -240,7 +357,7 @@ function montar(el, P, op){
             '<td class="calc" data-m="macs"></td><td class="calc mt" data-m="mt"></td><td data-m="sit"></td>'+celAp(G,e,ri,novas)+'</tr>'; }).join('')+
         '</tbody></table></div>' : '<div class="gp-err" style="background:var(--surface2,#EEF2F8);color:var(--muted)">Esta turma ainda não tem estudantes matriculados.</div>')+
       '<div class="gp-foot" data-gp="foot"></div>'+
-      '<p class="gp-hint small muted" style="margin:10px 0 0">Notas de 0 a 20 (pode usar vírgula: 12,5). Enter ou ↓ passa ao estudante seguinte. MT = (2 × MACS + ACP) ÷ 3.</p>';
+      '<p class="gp-hint small muted" style="margin:10px 0 0">Notas de 0 a 20 (pode usar vírgula: 12,5). Enter ou ↓ passa ao estudante seguinte. MT = (2 × MACS + AT) ÷ 3. AT = avaliação trimestral.</p>';
     P.estudantes.forEach(function(e){ linha(e.id); });
     rodape();
     ligar();
@@ -278,7 +395,7 @@ function montar(el, P, op){
     });
     Array.prototype.forEach.call(el.querySelectorAll('th[data-col]'),function(th){ th.onclick=function(){ coluna(+th.getAttribute('data-col')); }; });
     var a=el.querySelector('[data-gp=addacs]'); if(a) a.onclick=function(){ var id=proxId(); G.colunas.push({id:id,tipo:'ACS',nome:'ACS '+id.slice(3)}); marcarSujo(true); desenhar(); };
-    var p=el.querySelector('[data-gp=addacp]'); if(p) p.onclick=function(){ G.colunas.push({id:'acp',tipo:'ACP',nome:'ACP'}); marcarSujo(true); desenhar(); };
+    var p=el.querySelector('[data-gp=addacp]'); if(p) p.onclick=function(){ G.colunas.push({id:'acp',tipo:'ACP',nome:'AT'}); marcarSujo(true); desenhar(); };
     el.querySelector('[data-gp=pub]').onchange=function(){ pub=this.checked; marcarSujo(true); };
     el.querySelector('[data-gp=print]').onclick=function(){ window.print(); };
     el.querySelector('[data-gp=save]').onclick=guardar;
@@ -312,5 +429,5 @@ function montar(el, P, op){
   desenhar();
   return { sujo:function(){ return sujo; } };
 }
-window.GSPauta = { montar:montar, medias:medias, mediasSem:mediasSem, fmt:fmt, TRI:TRI, SEM:SEM, NIV:NIV, EST_SEM:EST_SEM };
+window.GSPauta = { montar:montar, medias:medias, mediasSem:mediasSem, resultadoComp:resultadoComp, fmt:fmt, TRI:TRI, SEM:SEM, NIV:NIV, EST_SEM:EST_SEM, EST_COMP:EST_COMP };
 })();

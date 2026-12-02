@@ -74,6 +74,8 @@
 @media (max-width:860px){#gs-reg .auth{grid-template-columns:1fr}#gs-reg .art{padding:28px 20px}#gs-reg .art h1{font-size:30px}#gs-reg .form{padding:28px 16px}}
 </style>
 <link rel="stylesheet" href="identidade.css">
+<link rel="manifest" href="manifest.webmanifest">
+<script>if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });</script>
 </head>
 <body>
 <div id="gs-reg"></div>
