@@ -129,7 +129,7 @@ label.pt-it{cursor:pointer}
 <body>
 <div id="root"><div class="carregar"><div class="spinner"></div>A abrir…</div></div>
 <div class="toasts" id="toasts"></div>
-<script src="offline.js" charset="utf-8"></script>
+<script src="offline.js?v=652" charset="utf-8"></script>
 <script src="checkout.js" charset="utf-8"></script>
 <script src="chat.js" charset="utf-8"></script>
 <script src="aulas.js" charset="utf-8"></script>
@@ -162,9 +162,11 @@ if(!SES || !SES.token){ location.replace('acesso.html'); return; }
 // v6.5: sem internet, o portal mostra a última informação que este aparelho já abriu (notas, faltas, propinas, recibos). Pagar precisa de internet.
 function sair(){ try{ localStorage.removeItem('gs_sessao'); }catch(e){} var vai=function(){ location.replace('acesso.html'); }; if(OFF){ var t=setTimeout(vai,1500); OFF.limpar().then(function(){ clearTimeout(t); vai(); },vai); } else vai(); }
 function donoSessao(){ try{ var c=JSON.parse(decodeURIComponent(escape(atob(String(SES.token).split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))))); return String(c.u||c.id||SES.nome||''); }catch(e){ return String(SES.nome||''); } }
-var OFF = window.GSOffline ? GSOffline.criar({ proxy:PROXY, token:function(){ return SES.token; }, dono:donoSessao(), sair:function(){ sair(); }, inicio:'/p/inicio',
-  textoSemRede:'Está a ver a última informação guardada neste aparelho. Para pagar ou ver novidades, ligue-se à internet.', ler:{'/p/inicio':1}, escrever:{} }) : null;
-if(window.GSOffline) GSOffline.instalar();
+// v6.5.2: se o offline.js não carregar ou vier numa versão antiga, a página trabalha normalmente, só sem modo offline
+var OFF = null;
+try { if(window.GSOffline && GSOffline.regras) OFF = GSOffline.criar({ proxy:PROXY, token:function(){ return SES.token; }, dono:donoSessao(), sair:function(){ sair(); }, inicio:'/p/inicio',
+  textoSemRede:'Está a ver a última informação guardada neste aparelho. Para pagar ou ver novidades, ligue-se à internet.', ler:{'/p/inicio':1}, escrever:{} }); } catch(eOff){ OFF = null; try{ console.error('[offline]', eOff); }catch(z){} }
+try{ if(window.GSOffline) GSOffline.instalar(); }catch(eOff2){}
 function api(rota,corpo){
   if(OFF) return OFF.api(rota,corpo);
   return fetch(PROXY+rota,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SES.token},body:JSON.stringify(corpo||{})})

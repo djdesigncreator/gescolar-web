@@ -116,7 +116,7 @@ textarea.inp{height:auto;min-height:130px;padding:10px;line-height:1.45;resize:v
 <body>
 <div id="root"><div class="carregar"><div class="spinner"></div>A abrir o painel…</div></div>
 <div class="toasts" id="toasts"></div>
-<script src="offline.js" charset="utf-8"></script>
+<script src="offline.js?v=652" charset="utf-8"></script>
 <script src="checkout.js" charset="utf-8"></script>
 <script src="pauta.js" charset="utf-8"></script>
 <script src="chamada.js" charset="utf-8"></script>
@@ -168,14 +168,16 @@ if(!SES || !SES.token){ location.replace('entrar.html'); return; }
 // Ficam numa fila neste aparelho e seguem quando a rede voltar. Ao sair, as cópias são apagadas; a fila fica.
 function sair(){ try{ localStorage.removeItem('gs_sessao'); }catch(e){} var vai=function(){ location.replace('entrar.html'); }; if(OFF){ var t=setTimeout(vai,1500); OFF.limpar().then(function(){ clearTimeout(t); vai(); },vai); } else vai(); }
 function donoSessao(){ try{ var c=JSON.parse(decodeURIComponent(escape(atob(String(SES.token).split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))))); return String(c.u||c.id||SES.nome||''); }catch(e){ return String(SES.nome||''); } }
-var OFF = window.GSOffline ? GSOffline.criar({ proxy:PROXY, token:function(){ return SES.token; }, dono:donoSessao(), sair:function(){ sair(); }, inicio:'/painel', baixo:88,
+// v6.5.2: se o offline.js não carregar ou vier numa versão antiga, a página trabalha normalmente, só sem modo offline
+var OFF = null;
+try { if(window.GSOffline && GSOffline.regras) OFF = GSOffline.criar({ proxy:PROXY, token:function(){ return SES.token; }, dono:donoSessao(), sair:function(){ sair(); }, inicio:'/painel', baixo:88,
   aviso:function(m){ toast(m); },
   naFila:function(it){ toast('Sem internet: ficou guardado neste aparelho e segue quando a rede voltar'); },
   enviado:function(it,d){ if(it.rota==='/pagar-balcao' && d && d.documento) setTimeout(function(){ toast('Recibo definitivo '+d.documento+' emitido'+(it.corpo.provisorio?' (provisório '+it.corpo.provisorio+')':'')); },900); },
   textoSemRede:'Pode consultar o que já abriu neste aparelho e registar chamadas, notas e pagamentos em numerário. Fica tudo guardado aqui e segue sozinho quando a internet voltar. Matrículas, M-Pesa, e-Mola, cartão e SMS precisam de internet.',
   ler:{'/anual-turma':1,'/assinatura':1,'/aulas-praticas':1,'/autorizados':1,'/avaliacao-regras':1,'/chamada':1,'/chamadas-dia':1,'/cobranca':1,'/codigo-licoes':1,'/codigo-perguntas':1,'/codigo-resultados':1,'/comunicados':1,'/cursos':1,'/disciplinas':1,'/ensino-cursos':1,'/equipa':1,'/escola-dados':1,'/estudante-documentos':1,'/estudantes':1,'/exames':1,'/horarios':1,'/inscricoes-online':1,'/instruendos':1,'/links':1,'/matricula-opcoes':1,'/matriculas-config':1,'/pagamentos':1,'/painel':1,'/painel-indicadores':1,'/pauta':1,'/pautas-turma':1,'/plano':1,'/planos':1,'/presencas':1,'/professores':1,'/propinas':1,'/relatorio':1,'/saldo':1,'/sms-saldo':1,'/tecnico-percurso':1,'/tecnico-turma':1,'/teoricas':1,'/turmas':1,'/viaturas':1,'/inscricao-processo':1},
-  escrever:{'/chamada-guardar':GSOffline.regras.chamada('/chamada'), '/pauta-guardar':GSOffline.regras.pauta('/pauta'), '/pagar-balcao':GSOffline.regras.balcao('/propinas')} }) : null;
-if(window.GSOffline) GSOffline.instalar();
+  escrever:{'/chamada-guardar':GSOffline.regras.chamada('/chamada'), '/pauta-guardar':GSOffline.regras.pauta('/pauta'), '/pagar-balcao':GSOffline.regras.balcao('/propinas')} }); } catch(eOff){ OFF = null; try{ console.error('[offline]', eOff); }catch(z){} }
+try{ if(window.GSOffline) GSOffline.instalar(); }catch(eOff2){}
 function codigoCurto(n){ var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<n;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
 
 function api(rota, corpo){
