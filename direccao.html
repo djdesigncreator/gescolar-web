@@ -2,6 +2,8 @@
 <html lang="pt-MZ">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script>/* v6.8: esta página não pode ser aberta dentro de outra (protecção contra cliques enganados) */try{ if(window.top!==window.self){ window.top.location=window.self.location.href; } }catch(e){ document.documentElement.style.display="none"; }</script>
 <script src="i18n.js" charset="utf-8"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Direcção · Gescolar</title>
@@ -1502,7 +1504,7 @@ function formCobranca(){
 }
 
 /* ---------- importar estudantes por Excel (v5.18) ---------- */
-var XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+var XLSX_URL='lib-xlsx.js';   // v6.8: bibliotecas servidas pelo próprio site, sem depender de servidores de terceiros
 function comXLSX(f){ if(window.XLSX) return f(); var s=document.createElement('script'); s.src=XLSX_URL; s.onload=f; s.onerror=function(){ toast('Não foi possível abrir o leitor de Excel. Verifique a internet e tente de novo.'); }; document.head.appendChild(s); }
 var COLS_IMP=[['nome','Nome completo do estudante *'],['sexo','Sexo (M/F)'],['nascimento','Data de nascimento (DD/MM/AAAA)'],['turma','Turma *'],['telefone','Telemóvel do estudante'],['enc_nome','Nome do encarregado'],['enc_telefone','Telemóvel do encarregado'],['enc_email','Email do encarregado'],['enc_parentesco','Parentesco']];
 function normCab(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(); }
@@ -2553,7 +2555,7 @@ function percursoTurmaModal(turma){
 var RELS=[['matriculas-ano','Matrículas do ano','Totais, novas, renovações, transferências e inscrições pendentes, por classe'],['turma','Lista da turma','Alunos, sexo, encarregados, vagas e director de turma'],['classes','Alunos por classe','Turmas, alunos e vagas de cada classe'],
   ['matriculas','Lista de matrículas','Todas as matrículas, presenciais e online'],['inscricoes','Inscrições online','Por estado: à espera, por matricular, matriculadas'],['documentos','Documentação incompleta','Quem ainda tem documentos em falta'],
   ['saidas','Canceladas e transferidos','Saídas da escola'],['historico','Histórico de matrículas','Renovações, mudanças de turma e saídas'],['geral','Relatório geral','Totais da escola por nível, sexo e ano lectivo'],['aproveitamento','Mapa de aproveitamento','Ensino geral: matriculados, aprovados, reprovados e desistentes, por turma e sexo'],['certificacao','Certificação (técnico)','Módulos competentes, créditos, estágio e aptos à certificação']];
-var HTML2PDF_URL='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+var HTML2PDF_URL='lib-html2pdf.js';
 function pRelatorios(){
   carregarEstrutura(function(){
   S.RF=S.RF||{tipo:'matriculas-ano', ano:'', nivel:'', classe:'', turma:'', sexo:'', estado:''};

@@ -4,8 +4,8 @@
    Ao vivo: o professor transmite (câmara, microfone, ecrã); os alunos vêem, escrevem e levantam a mão; o professor deixa falar. */
 (function(){
 'use strict';
-var TUS_URL='https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js';
-var AGORA_URL='https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.24.9/AgoraRTC_N-production.js';
+var TUS_URL='lib-tus.js';   // v6.8: bibliotecas servidas pelo próprio site
+var AGORA_URL='lib-agora.js';
 var CSS=''+
 '.ga-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 12px}.ga-top h3{margin:0;font:800 18px var(--f-display)}'+
 '.ga-sub{color:var(--muted);font-size:13.5px;margin:-6px 2px 14px;line-height:1.45}'+
