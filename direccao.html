@@ -230,6 +230,7 @@ function casca(){
       if(n[3]) return '<button class="soon" type="button" tabindex="-1">'+ic(n[2])+'<span>'+n[1]+'</span><span class="em-breve">em breve</span></button>';
       return '<button type="button" class="'+(S.pag===n[0]?'on':'')+'" data-go="'+n[0]+'">'+ic(n[2])+'<span>'+n[1]+'</span></button>'; }).join('')+'</nav>'+
     '<div class="me">'+av(S.nome||'?')+'<div class="who"><strong>'+esc(S.nome)+'</strong><span>Direcção</span></div></div>'+
+    '<button type="button" class="seguro" id="seguro">'+CADEADO+'<span><strong>Dados seguros</strong><small>Protegidos e só da sua escola</small></span></button>'+
     '<div class="lng-row">'+GSI18n.seletor()+'</div>'+
     '<a class="exit" href="#" id="sair">'+ic('out','width="14" height="14"')+'Sair</a></aside>'+
     '<div class="main"><header class="top"><button class="menu-btn" id="menu" aria-label="Menu">'+ic('menu','width="18" height="18"')+'</button>'+
@@ -237,6 +238,7 @@ function casca(){
     seloSituacao(e)+(e.sms!=null && S.papel==='Direccao'?'<button type="button" class="pill '+(e.sms<=0?'bad':e.sms<=5?'warn':'info')+'" data-go3="sms" title="SMS da escola" style="margin-left:8px;border:0;cursor:pointer;font:inherit;font-weight:700">'+(e.sms<=0?'Sem SMS':grp(e.sms)+' SMS')+'</button>':'')+(S.plataforma?'<a class="btn sm" href="plataforma.html" style="margin-left:8px;text-decoration:none">Plataforma</a>':'')+
     '</header><main class="page" id="page"></main></div></div>';
   $('#sair').onclick=function(ev){ ev.preventDefault(); sair(); };
+  $('#seguro').onclick=seguroModal;
   $('#menu').onclick=function(ev){ ev.stopPropagation(); $('#side').classList.toggle('open'); };
   $$('[data-go]').forEach(function(b){ b.onclick=function(){ ir(b.getAttribute('data-go')); }; });
   pagina();
@@ -249,6 +251,75 @@ function erroCaixa(m){ return '<div class="msg-err">'+esc(m)+'</div>'; }
 /* ---------- modal ---------- */
 function modal(html){ fechar(); var s=document.createElement('div'); s.className='scrim'; s.id='ov'; s.innerHTML='<div class="modal" role="dialog" aria-modal="true">'+html+'</div>'; s.addEventListener('mousedown',function(e){ if(e.target===s) fechar(); }); document.body.appendChild(s); var f=s.querySelector('input,select'); if(f) setTimeout(function(){ f.focus(); },30); $$('[data-fechar]',s).forEach(function(b){ b.onclick=fechar; }); return s; }
 function fechar(){ var o=$('#ov'); if(o) o.remove(); }
+/* ---------- 6.9.0 · visualizador de documentos e selo de segurança ---------- */
+var OLHO='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var CADEADO='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6l8-3z"/><path d="M8.8 12.2l2.3 2.3 4.2-4.6"/></svg>';
+var GSV={lista:[],i:0,z:false};
+function gsvTipo(nome){ var m=/\.([a-z0-9]+)$/i.exec(String(nome||'')); var x=m?m[1].toLowerCase():''; if(/^(jpg|jpeg|png|gif|webp|bmp|heic)$/.test(x)) return 'img'; if(x==='pdf') return 'pdf'; return ''; }
+function gsvFechar(){ var o=document.getElementById('gsv'); if(!o) return; try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} o.remove(); document.removeEventListener('keydown',gsvTecla,true); }
+function gsvTecla(e){ if(e.key==='Escape'){ e.stopPropagation(); e.preventDefault(); gsvFechar(); } else if(e.key==='ArrowRight') gsvIr(1); else if(e.key==='ArrowLeft') gsvIr(-1); }
+function gsvIr(p){ if(GSV.lista.length<2) return; GSV.i=(GSV.i+p+GSV.lista.length)%GSV.lista.length; gsvMostrar(); }
+function gsvQuadro(palco,url){ palco.innerHTML='<iframe class="gsv-frame" title="Documento" src="'+esc(url)+'"></iframe><p class="gsv-nota">Se o documento não aparecer aqui, use o botão «Abrir à parte».</p>'; }
+function gsvMostrar(){
+  var o=document.getElementById('gsv'); if(!o) return; var d=GSV.lista[GSV.i]; GSV.z=false;
+  o.querySelector('.gsv-nome').textContent=d.titulo+(d.nome && d.nome!==d.titulo?' · '+d.nome:'');
+  o.querySelector('.gsv-conta').textContent=GSV.lista.length>1?(GSV.i+1)+' de '+GSV.lista.length:'';
+  o.querySelector('#gsv-fora').href=d.url;
+  var varios=GSV.lista.length>1; o.querySelector('.gsv-ant').style.display=varios?'':'none'; o.querySelector('.gsv-seg').style.display=varios?'':'none';
+  var palco=o.querySelector('.gsv-palco'); var t=gsvTipo(d.nome);
+  if(t==='pdf'){ gsvQuadro(palco,d.url); return; }
+  palco.innerHTML='<div class="gsv-espera">A abrir o documento…</div>';
+  var im=new Image(); im.className='gsv-img'; im.alt=d.titulo;
+  im.onload=function(){ if(GSV.lista[GSV.i]!==d) return; palco.innerHTML=''; palco.appendChild(im); im.onclick=function(ev){ ev.stopPropagation(); GSV.z=!GSV.z; im.classList.toggle('zoom',GSV.z); if(!GSV.z) palco.scrollTo(0,0); }; };
+  im.onerror=function(){ if(GSV.lista[GSV.i]!==d) return; gsvQuadro(palco,d.url); };
+  im.src=d.url;
+}
+function verDocumento(lista,i){
+  gsvFechar(); GSV.lista=lista; GSV.i=i||0;
+  var o=document.createElement('div'); o.id='gsv'; o.className='gsv'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true');
+  o.innerHTML='<div class="gsv-barra"><div class="gsv-tit"><span class="gsv-nome"></span><span class="gsv-conta"></span></div>'+
+    '<div class="gsv-acoes"><button type="button" class="gsv-b" id="gsv-cheio" title="Ecrã inteiro"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Ecrã inteiro</span></button>'+
+    '<a class="gsv-b" id="gsv-fora" target="_blank" rel="noopener" title="Abrir noutro separador"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Abrir à parte</span></a>'+
+    '<button type="button" class="gsv-b gsv-x" id="gsv-fechar" title="Fechar (Esc)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Fechar</span></button></div></div>'+
+    '<div class="gsv-corpo"><button type="button" class="gsv-seta gsv-ant" aria-label="Documento anterior">‹</button><div class="gsv-palco"></div><button type="button" class="gsv-seta gsv-seg" aria-label="Documento seguinte">›</button></div>';
+  document.body.appendChild(o);
+  o.querySelector('#gsv-fechar').onclick=gsvFechar;
+  o.querySelector('.gsv-ant').onclick=function(){ gsvIr(-1); }; o.querySelector('.gsv-seg').onclick=function(){ gsvIr(1); };
+  o.querySelector('#gsv-cheio').onclick=function(){ try{ if(document.fullscreenElement) document.exitFullscreen(); else if(o.requestFullscreen) o.requestFullscreen(); }catch(e){} };
+  o.querySelector('.gsv-palco').addEventListener('click',function(ev){ if(ev.target===this) gsvFechar(); });
+  document.addEventListener('keydown',gsvTecla,true);
+  gsvMostrar();
+}
+document.addEventListener('click',function(ev){
+  var a=ev.target && ev.target.closest ? ev.target.closest('a[data-ver]') : null; if(!a) return;
+  if(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.button) return;
+  ev.preventDefault();
+  var onde=a.closest('.modal')||document.getElementById('page')||document.body;
+  var todos=[].slice.call(onde.querySelectorAll('a[data-ver]'));
+  var lista=todos.map(function(x){ return {url:x.getAttribute('href'), nome:x.getAttribute('data-ver')||'', titulo:x.getAttribute('data-tit')||'Documento'}; });
+  verDocumento(lista, Math.max(0,todos.indexOf(a)));
+});
+/* a roda do rato não muda valores sem querer; os campos de valor seleccionam tudo ao entrar */
+document.addEventListener('wheel',function(ev){ var t=document.activeElement; if(t && t.type==='number' && t===ev.target) t.blur(); },{passive:true});
+document.addEventListener('focusin',function(ev){ var t=ev.target; if(t && t.tagName==='INPUT' && t.type==='number'){ try{ t.select(); }catch(e){} } });
+function seguroModal(){
+  var L=[
+    ['Ligação cifrada','Tudo o que sai do seu computador ou telemóvel viaja cifrado (HTTPS), como nos bancos.'],
+    ['Cada escola no seu cofre','Os dados da sua escola estão separados das outras. Nenhuma escola vê alunos, notas ou contas de outra.'],
+    ['Palavras-passe protegidas','As palavras-passe são guardadas cifradas. Nem a equipa do Gescolar as consegue ler.'],
+    ['Cada pessoa vê só o que lhe cabe','Direcção, Secretaria, professores e encarregados têm acessos diferentes.'],
+    ['Sessões que se cortam','Ao desactivar uma conta ou mudar a palavra-passe, as sessões antigas deixam de funcionar.'],
+    ['Documentos com acesso controlado','Os documentos anexados só abrem a quem tem sessão, por ligações que expiram.'],
+    ['Travão contra tentativas','Quem tentar adivinhar palavras-passe é bloqueado ao fim de poucas tentativas.'],
+    ['Pagamentos sem guardar cartões','Os dados do cartão nunca passam nem ficam no Gescolar; são tratados pelo operador de pagamentos.']
+  ];
+  modal('<div class="modal-h"><h3>'+CADEADO+' Os dados da sua escola estão seguros</h3><button class="btn ghost sm" data-fechar>'+ic('x','width="16" height="16"')+'</button></div>'+
+    '<div class="modal-b"><p class="muted" style="margin:0">A segurança dos dados é a prioridade do Gescolar. É assim que protegemos a informação da sua escola, dos estudantes e dos encarregados:</p>'+
+    '<ul class="seg-lista">'+L.map(function(x){ return '<li><i>'+CADEADO+'</i><div><strong>'+x[0]+'</strong><span>'+x[1]+'</span></div></li>'; }).join('')+'</ul>'+
+    '<p class="small muted" style="margin:0">A sua parte também conta: não partilhe a palavra-passe e desactive as contas de quem sair da escola.</p></div>'+
+    '<div class="modal-f"><button class="btn primary" data-fechar>Entendi</button></div>');
+}
+
 function aGravar(btn, sim){ if(sim){ btn.disabled=true; btn.dataset.txt=btn.innerHTML; btn.innerHTML='A gravar…'; } else { btn.disabled=false; if(btn.dataset.txt) btn.innerHTML=btn.dataset.txt; } }
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ if(window.__gsSujo && window.__gsSujo() && ($('#pe')||$('#cq'))) return; fechar(); } });
 
@@ -456,7 +527,7 @@ function formCursoEnsino(c){
     '<div class="frow"><label class="field" style="display:none">Regime<select class="sel" id="c-reg"><option value="anual"'+(c.regime!=='semestral'?' selected':'')+'>Anual · o curso conta-se por anos</option><option value="semestral"'+(c.regime==='semestral'?' selected':'')+'>Semestral · o curso conta-se por semestres</option><option value="curto"'+(c.regime==='curto'?' selected':'')+'>Curta duração · dias, semanas ou meses</option></select></label><label class="field" id="c-durw"><span id="c-durl">Duração (anos)</span><input class="inp" id="c-dur" type="number" min="1" max="14" value="'+(c.duracao||EST.graus[nv][nv==='TEC'?1:0].anos)+'"></label></div>'+
       '<label class="field" id="c-dcw">Duração do curso<span style="display:flex;gap:8px"><input class="inp" id="c-dc" type="number" min="1" max="365" value="'+((c.duracao_curta&&c.duracao_curta.n)||'')+'" placeholder="Ex.: 15" style="flex:1;min-width:0"><select class="sel" id="c-du" style="flex:1;min-width:0">'+[['dias','dias'],['semanas','semanas'],['meses','meses']].map(function(k){ return '<option value="'+k[0]+'"'+(((c.duracao_curta&&c.duracao_curta.unidade)||'dias')===k[0]?' selected':'')+'>'+k[1]+'</option>'; }).join('')+'</select></span></label>'+
     '<p class="small muted" id="c-dch" style="margin:-4px 0 0">Um curso de curta duração tem um só período: cria as turmas directamente no curso, sem anos nem semestres.</p>'+
-    '<div class="frow"><label class="field">'+(nv==='TEC'?'Sector (ex.: Industrial, Comercial, Agrário)':'Faculdade ou departamento')+'<input class="inp" id="c-area" value="'+esc(c.area||'')+'"></label><label class="field">Propina mensal (MT)<input class="inp mono" id="c-prop" type="number" min="0" step="50" value="'+(c.propina||'')+'"></label></div>'+
+    '<div class="frow"><label class="field">'+(nv==='TEC'?'Sector':'Faculdade ou departamento')+'<input class="inp" id="c-area" placeholder="'+(nv==='TEC'?'ex.: Industrial, Comercial':'ex.: Engenharias')+'" value="'+esc(c.area||'')+'"></label><label class="field">Propina mensal<span class="inp-mt"><input class="inp mono" id="c-prop" type="number" inputmode="decimal" min="0" step="50" placeholder="0" value="'+(c.propina||'')+'"><em>MT</em></span></label></div>'+
     (nv==='TEC'?'<label class="field">Avaliação<select class="sel" id="c-av"><option value="competencias"'+(AVC!=='classica'?' selected':'')+'>Módulos · por competências (QNQP / ANEP) · Competente / Ainda não competente</option><option value="classica"'+(AVC==='classica'?' selected':'')+'>Disciplinas · notas de 0 a 20 · frequência, exame e recorrência</option></select></label><p class="small muted" style="margin:4px 0 0">Os cursos do QNQP (CV3, CV4, CV5) e os currículos novos do técnico trabalham por módulos e competências. Escolha «Disciplinas» só se este plano de estudos ainda usa disciplinas com notas de 0 a 20.'+(c.id?'':' Vem já escolhido o modelo da instituição.')+'</p>':'')+
     '<div class="frow"><label class="field">Inscrição online neste curso<select class="sel" id="c-ti-m"><option value=""'+(c.taxa_inscricao==null?' selected':'')+'>Usar a taxa definida no link</option><option value="0"'+(c.taxa_inscricao===0?' selected':'')+'>Gratuita</option><option value="p"'+(c.taxa_inscricao>0?' selected':'')+'>Paga</option></select></label><label class="field" id="c-tiw">Taxa de inscrição do curso (MT)<input class="inp mono" id="c-ti" type="number" min="0" step="50" value="'+(c.taxa_inscricao>0?c.taxa_inscricao:'')+'"></label></div>'+
     '<label class="field">Taxa para repetir '+(nv==='TEC'?'um módulo ou disciplina':'uma cadeira')+' (MT) <span class="small muted" style="font-weight:400">(0 = não se cobra · é o valor proposto ao cobrar a repetição no percurso do estudante)</span><input class="inp mono" id="c-tr" type="number" min="0" step="50" value="'+(c.taxa_repeticao||'')+'"></label>'+
@@ -2266,7 +2337,7 @@ function lerFicheiroDoc(file){ return new Promise(function(ok,falha){
 function htmlDocs(lista, docs, pref){ docs=docs||{}; if(!lista.length) return '<p class="small muted" style="margin:0">Não há documentos configurados para esta classe.</p>';
   return '<div style="display:flex;flex-direction:column;gap:6px">'+lista.map(function(d,i){ var x=docs[d.nome]||{};
     return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 10px"><label style="display:flex;gap:8px;align-items:center;flex:1;min-width:200px;font-weight:600;font-size:14px"><input type="checkbox" class="'+pref+'-c" data-i="'+i+'"'+(x.entregue?' checked':'')+'>'+esc(d.nome)+(d.obrigatorio?'':' <span class="small muted" style="font-weight:400">(opcional)</span>')+'</label>'+
-      (x.ficheiro?'<a class="small" href="'+esc(x.ficheiro)+'" target="_blank" rel="noopener">Ver '+esc(x.nome_ficheiro||'ficheiro')+'</a>':'')+
+      (x.ficheiro?'<a class="small ver-doc" href="'+esc(x.ficheiro)+'" data-ver="'+esc(x.nome_ficheiro||'')+'" data-tit="'+esc(x.nome||x.nome_ficheiro||'Documento')+'" target="_blank" rel="noopener">'+OLHO+'Ver '+esc(x.nome_ficheiro||'ficheiro')+'</a>':'')+
       '<label class="btn sm ghost" style="cursor:pointer">'+ic('plus')+'Anexar<input type="file" class="'+pref+'-f" data-i="'+i+'" accept=".pdf,image/*" style="display:none"></label><span class="small muted '+pref+'-fn" data-i="'+i+'"></span></div>'; }).join('')+'</div>'; }
 function ligarDocs(pref){ $$('.'+pref+'-f').forEach(function(f){ f.onchange=function(){ var i=f.getAttribute('data-i'), n=$('.'+pref+'-fn[data-i="'+i+'"]'); if(f.files[0]){ n.textContent=f.files[0].name; var c=$('.'+pref+'-c[data-i="'+i+'"]'); if(c) c.checked=true; } }; }); }
 function recolherDocs(lista, pref){ var P=lista.map(function(d,i){ var c=$('.'+pref+'-c[data-i="'+i+'"]'), f=$('.'+pref+'-f[data-i="'+i+'"]');
@@ -2346,7 +2417,7 @@ function fichaCorpo(d, imprimir){
   h+=bloco('Matrícula', tab(par('Situação',imprimir?esc(st[0]):'<span class="pill '+st[1]+'">'+st[0]+'</span>'+(e.motivo_saida?' '+esc(e.motivo_saida):''))+par('Ano lectivo',esc(m.ano_lectivo))+par('Nível de ensino',esc(NV[m.nivel]||m.nivel))+par(m.curso?'Curso':'Classe',onde)+par('Turma',m.turma?esc(m.turma.nome)+(m.turma.turno?' · '+esc(m.turma.turno):'')+(m.turma.sala?' · sala '+esc(m.turma.sala):''):'')+
     par('Data da matrícula',m.data?data(m.data):'')+par('Tipo de matrícula',esc(TIPO_MAT[m.tipo]||(m.tipo==='nova'?'Nova matrícula':m.tipo)))+par('Como entrou',esc(ORI[m.origem]||m.origem))+(m.escola_anterior?par('Escola de proveniência',esc(m.escola_anterior)):'')+(e.repetente||e.acrescimo?par('Repetente',(e.repetente?'Sim':'Não')+(e.acrescimo?' · acréscimo de '+mt(e.acrescimo)+' na mensalidade':'')):'')));
   h+=bloco('Encarregado de educação', en? tab(par('Nome',esc(en.nome))+par('Telemóvel','<span class="mono">'+esc(en.telefone)+'</span>')+par('Parentesco',esc(en.parentesco))+par('Email',esc(en.email))+par('Recebe SMS da escola',en.recebe_sms?'Sim':'Não')) : '<p class="muted" style="margin:0">Sem encarregado registado.</p>');
-  h+=bloco('Documentos'+(d.documentos.completos===true?' · completos':d.documentos.completos===false?' · em falta':''), d.documentos.lista.length? tab(d.documentos.lista.map(function(x){ return par(esc(x.nome),(x.entregue?'Entregue'+(x.data?' a '+data(x.data):''):'<span style="color:'+(imprimir?'#a00':'var(--warn)')+'">Por entregar</span>')+(x.ficheiro&&!imprimir?' · <a class="link" href="'+esc(x.ficheiro)+'" target="_blank" rel="noopener">abrir ficheiro</a>':'')); }).join('')) : '<p class="muted" style="margin:0">Ainda sem documentos registados.</p>');
+  h+=bloco('Documentos'+(d.documentos.completos===true?' · completos':d.documentos.completos===false?' · em falta':''), d.documentos.lista.length? tab(d.documentos.lista.map(function(x){ return par(esc(x.nome),(x.entregue?'Entregue'+(x.data?' a '+data(x.data):''):'<span style="color:'+(imprimir?'#a00':'var(--warn)')+'">Por entregar</span>')+(x.ficheiro&&!imprimir?' · <a class="link ver-doc" href="'+esc(x.ficheiro)+'" data-ver="'+esc(x.nome_ficheiro||'')+'" data-tit="'+esc(x.nome||'Documento')+'" target="_blank" rel="noopener">'+OLHO+'ver documento</a>':'')); }).join('')) : '<p class="muted" style="margin:0">Ainda sem documentos registados.</p>');
   h+=bloco('Propinas e pagamentos', (imprimir?'<p>Pago: <b>'+mt(c.pago)+'</b> · Em atraso: <b>'+mt(c.divida)+'</b> · Por vencer: <b>'+mt(c.por_vencer)+'</b></p>':'<div class="grid g3" style="margin-bottom:10px">'+[['Pago',mt(c.pago),'var(--ok)'],['Em atraso',mt(c.divida),c.divida?'var(--bad)':'inherit'],['Por vencer',mt(c.por_vencer),'inherit']].map(function(k){ return '<div class="card kpi"><div class="l">'+k[0]+'</div><div class="v" style="font-size:18px;color:'+k[2]+'">'+k[1]+'</div></div>'; }).join('')+'</div>')+
     (c.propinas.length? '<div class="tbl-wrap"><table><thead><tr><th>Descrição</th><th>Vencimento</th><th class="r">Valor</th><th class="r">Multa</th><th class="r">Total</th><th>Estado</th></tr></thead><tbody>'+c.propinas.map(function(p){ var k=p.estado==='paga'?['Paga','ok']:p.estado==='atrasada'?['Em atraso','bad']:['Por vencer','muted']; return '<tr><td>'+esc(p.descricao||MESES_L[p.mes]||'')+'</td><td class="small">'+(p.vencimento?data(p.vencimento):'—')+'</td><td class="r num">'+mt(p.valor)+'</td><td class="r num">'+(p.multa?mt(p.multa):'—')+'</td><td class="r num"><b>'+mt(p.total)+'</b></td><td>'+(imprimir?k[0]:'<span class="pill '+k[1]+'">'+k[0]+'</span>')+(p.pago_em?'<div class="small muted">'+data(p.pago_em)+'</div>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>' : '<p class="muted" style="margin:0">Ainda sem mensalidades geradas.</p>')+
     (c.pagamentos.length? '<div style="margin-top:10px;font-weight:600">Recibos</div><div class="tbl-wrap"><table><thead><tr><th>Factura-recibo</th><th>Data</th><th>Forma</th><th class="r">Valor</th></tr></thead><tbody>'+c.pagamentos.map(function(p){ return '<tr><td class="mono">'+esc(p.documento||'—')+'</td><td class="small">'+(p.data?data(p.data):'—')+'</td><td class="small">'+esc(MET[p.metodo]||p.metodo)+'</td><td class="r num">'+mt(p.valor)+'</td></tr>'; }).join('')+'</tbody></table></div>' : ''));
@@ -2624,7 +2695,7 @@ function matricularInscricao(i, lk){
   var docsI=i.documentos||{}, nd=Object.keys(docsI);
   modal('<div class="modal-h"><h3>Matricular '+esc(i.nome)+'</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b">'+
     '<div class="small" style="background:var(--surface2);border-radius:8px;padding:10px 12px;line-height:1.6"><b>'+esc(i.nome)+'</b>'+(i.sexo?' · '+(i.sexo==='F'?'Feminino':'Masculino'):'')+(i.nascimento?' · nasc. '+esc(i.nascimento):'')+'<br>'+(i.telefone?'Telemóvel: '+esc(i.telefone)+'<br>':'')+(i.enc_nome?'Encarregado: '+esc(i.enc_nome)+' · '+esc(i.enc_telefone)+'<br>':'')+
-      (i.tipo_matricula==='transferencia'?'Transferência de '+esc(i.escola_anterior)+'<br>':'')+(nd.length?'Documentos enviados: '+nd.map(function(k){ return docsI[k].ficheiro?'<a href="'+esc(docsI[k].ficheiro)+'" target="_blank" rel="noopener">'+esc(k)+'</a>':esc(k); }).join(', '):'Sem documentos enviados')+'</div>'+
+      (i.tipo_matricula==='transferencia'?'Transferência de '+esc(i.escola_anterior)+'<br>':'')+(nd.length?'Documentos enviados: '+nd.map(function(k){ return docsI[k].ficheiro?'<a class="ver-doc" href="'+esc(docsI[k].ficheiro)+'" data-ver="'+esc(docsI[k].nome_ficheiro||'')+'" data-tit="'+esc(k)+'" target="_blank" rel="noopener">'+OLHO+esc(k)+'</a>':esc(k); }).join(', '):'Sem documentos enviados')+'</div>'+
     seletorAlvo({nivel:nv, classe:i.classe, curso:i.curso, ano:i.ano_curso}, nv)+
     '<label class="field">Turma<select class="sel" id="mi-t"><option value="">Automática · a primeira com vaga</option></select></label>'+
     '<p class="small muted" style="margin:0">É a mesma matrícula do balcão: o estudante recebe o número e o encarregado o SMS de acesso. Os documentos enviados ficam no processo do aluno.</p><div id="mi-err"></div></div>'+
