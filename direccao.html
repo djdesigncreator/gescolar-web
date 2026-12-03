@@ -154,6 +154,11 @@ var TEM_MODELO = { ESC:1, PRI:1, SEC:1 };
 var TERMO = { ESC:'área', SUP:'cadeira', TEC:'módulo', CON:'módulo' };
 // v6.3 · ensino técnico: cada curso trabalha com MÓDULOS (competências, QNQP/ANEP) ou com DISCIPLINAS (notas 0–20, planos antigos).
 // A instituição escolhe o modelo por defeito (S.escola.modelo_tecnico); o nome no ecrã acompanha o modelo de cada curso.
+// v6.6 · curso anual ou semestral: o nome do período acompanha o regime do curso
+function semestral(c){ return !!(c && c.regime==='semestral'); }
+function curto(c){ return !!(c && c.regime==='curto'); }   // v6.6.1: curta duração (dias, semanas ou meses), um só período
+function perNome(c,n){ return curto(c)?'Curso completo':n+'º '+(semestral(c)?'semestre':'ano'); }
+function durTexto(c){ return curto(c)?((c.duracao_curta&&c.duracao_curta.texto)||'curta duração'):c.duracao+(semestral(c)?' semestre(s)':' ano(s)'); }
 function modeloTec(){ return (S.escola&&S.escola.modelo_tecnico)==='disciplinas'?'disciplinas':'modulos'; }
 function cursoDe(id){ return (S.cursos||[]).filter(function(k){ return k.id===id; })[0]||null; }
 function cursoClassico(id){ var c=cursoDe(id); return c? c.avaliacao==='classica' : modeloTec()==='disciplinas'; }
@@ -413,11 +418,11 @@ function pTurmas(){
         if(!C.length) html+=vazio('layers','Crie o primeiro curso', nv==='TEC'?'Por exemplo «Contabilidade e Gestão» (nível Médio) ou «Electricidade Industrial» (CV3). Depois crie as turmas de cada ano.':'Por exemplo «Licenciatura em Direito» (4 anos). Depois crie as turmas de cada ano.');
         C.forEach(function(c){
           var TC=T.filter(function(t){ return t.curso===c.id; });
-          html+='<section class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>'+esc(c.nome)+' <span class="tag mono">'+esc(c.sigla)+'</span></h3><div class="sub">'+esc(c.grau)+' · '+c.duracao+' ano(s)'+(c.area?' · '+esc(c.area):'')+(c.propina?' · '+mt(c.propina)+'/mês':'')+(nv==='TEC'?' · <span class="tag">'+(c.avaliacao==='classica'?'Disciplinas · notas 0–20':'Módulos · competências')+'</span>':'')+'</div></div>'+
+          html+='<section class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>'+esc(c.nome)+' <span class="tag mono">'+esc(c.sigla)+'</span></h3><div class="sub">'+esc(c.grau)+' · '+durTexto(c)+(c.area?' · '+esc(c.area):'')+(c.propina?' · '+mt(c.propina)+'/mês':'')+(nv==='TEC'?' · <span class="tag">'+(c.avaliacao==='classica'?'Disciplinas · notas 0–20':'Módulos · competências')+'</span>':'')+'</div></div>'+
             '<span style="display:flex;gap:6px"><button class="btn sm" data-edc="'+c.id+'">Editar curso</button><button class="btn sm danger" data-delc="'+c.id+'">'+ic('trash')+'</button></span></div><div class="card-b" style="display:flex;flex-direction:column;gap:12px">';
           for(var a=1;a<=c.duracao;a++){
             var L=TC.filter(function(t){ return t.ano_curso===a; });
-            html+='<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--bg)"><b>'+a+'º ano</b><span style="display:flex;gap:8px;align-items:center"><span class="small muted">'+L.length+' turma(s)</span><button class="btn sm" data-ntc="'+c.id+'|'+a+'">'+ic('plus')+'Turma</button></span></div>'+(L.length?tabelaTurmas(L,PN):'')+'</div>';
+            html+='<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:var(--bg)"><b>'+perNome(c,a)+'</b><span style="display:flex;gap:8px;align-items:center"><span class="small muted">'+L.length+' turma(s)</span><button class="btn sm" data-ntc="'+c.id+'|'+a+'">'+ic('plus')+'Turma</button></span></div>'+(L.length?tabelaTurmas(L,PN):'')+'</div>';
           }
           html+='</div></section>';
         });
@@ -444,14 +449,23 @@ function formCursoEnsino(c){
   c=c||{}; var niveis=((S.escola&&S.escola.niveis)||[]).filter(function(k){ return CURSO_NIV[k]; }), nv=c.nivel||niveis[0], AVC=c.id?c.avaliacao:(modeloTec()==='disciplinas'?'classica':'competencias');
   modal('<div class="modal-h"><h3>'+(c.id?'Editar curso':'Novo curso')+'</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b">'+
     '<div class="frow"><label class="field">Nome do curso<input class="inp" id="c-nome" value="'+esc(c.nome||'')+'" placeholder="'+(nv==='TEC'?'Ex.: Contabilidade e Gestão':'Ex.: Licenciatura em Direito')+'"></label><label class="field">Sigla<input class="inp mono" id="c-sigla" maxlength="10" value="'+esc(c.sigla||'')+'" placeholder="Ex.: CG"></label></div>'+
-    '<div class="frow"><label class="field">Nível do curso<select class="sel" id="c-grau">'+EST.graus[nv].map(function(g){ return '<option value="'+esc(g.g)+'" data-anos="'+g.anos+'"'+(g.g===c.grau?' selected':'')+'>'+esc(g.g)+' · '+esc(g.d)+'</option>'; }).join('')+'</select></label><label class="field">Duração (anos)<input class="inp" id="c-dur" type="number" min="1" max="7" value="'+(c.duracao||EST.graus[nv][nv==='TEC'?1:0].anos)+'"></label></div>'+
+    '<div class="frow"><label class="field">Nível do curso<select class="sel" id="c-grau">'+EST.graus[nv].map(function(g){ return '<option value="'+esc(g.g)+'" data-anos="'+g.anos+'"'+(g.g===c.grau?' selected':'')+'>'+esc(g.g)+' · '+esc(g.d)+'</option>'; }).join('')+'</select></label></div>'+
+    '<div class="frow"><label class="field">Regime<select class="sel" id="c-reg"><option value="anual"'+(c.regime!=='semestral'?' selected':'')+'>Anual · o curso conta-se por anos</option><option value="semestral"'+(c.regime==='semestral'?' selected':'')+'>Semestral · o curso conta-se por semestres</option><option value="curto"'+(c.regime==='curto'?' selected':'')+'>Curta duração · dias, semanas ou meses</option></select></label><label class="field" id="c-durw"><span id="c-durl">Duração (anos)</span><input class="inp" id="c-dur" type="number" min="1" max="14" value="'+(c.duracao||EST.graus[nv][nv==='TEC'?1:0].anos)+'"></label></div>'+
+      '<label class="field" id="c-dcw">Duração do curso<span style="display:flex;gap:8px"><input class="inp" id="c-dc" type="number" min="1" max="365" value="'+((c.duracao_curta&&c.duracao_curta.n)||'')+'" placeholder="Ex.: 15" style="flex:1;min-width:0"><select class="sel" id="c-du" style="flex:1;min-width:0">'+[['dias','dias'],['semanas','semanas'],['meses','meses']].map(function(k){ return '<option value="'+k[0]+'"'+(((c.duracao_curta&&c.duracao_curta.unidade)||'dias')===k[0]?' selected':'')+'>'+k[1]+'</option>'; }).join('')+'</select></span></label>'+
+    '<p class="small muted" id="c-dch" style="margin:-4px 0 0">Um curso de curta duração tem um só período: cria as turmas directamente no curso, sem anos nem semestres.</p>'+
     '<div class="frow"><label class="field">'+(nv==='TEC'?'Sector (ex.: Industrial, Comercial, Agrário)':'Faculdade ou departamento')+'<input class="inp" id="c-area" value="'+esc(c.area||'')+'"></label><label class="field">Propina mensal (MT)<input class="inp mono" id="c-prop" type="number" min="0" step="50" value="'+(c.propina||'')+'"></label></div>'+
     (nv==='TEC'?'<label class="field">Avaliação<select class="sel" id="c-av"><option value="competencias"'+(AVC!=='classica'?' selected':'')+'>Módulos · por competências (QNQP / ANEP) · Competente / Ainda não competente</option><option value="classica"'+(AVC==='classica'?' selected':'')+'>Disciplinas · notas de 0 a 20 · frequência, exame e recorrência</option></select></label><p class="small muted" style="margin:4px 0 0">Os cursos do QNQP (CV3, CV4, CV5) e os currículos novos do técnico trabalham por módulos e competências. Escolha «Disciplinas» só se este plano de estudos ainda usa disciplinas com notas de 0 a 20.'+(c.id?'':' Vem já escolhido o modelo da instituição.')+'</p>':'')+
+    '<div class="frow"><label class="field">Inscrição online neste curso<select class="sel" id="c-ti-m"><option value=""'+(c.taxa_inscricao==null?' selected':'')+'>Usar a taxa definida no link</option><option value="0"'+(c.taxa_inscricao===0?' selected':'')+'>Gratuita</option><option value="p"'+(c.taxa_inscricao>0?' selected':'')+'>Paga</option></select></label><label class="field" id="c-tiw">Taxa de inscrição do curso (MT)<input class="inp mono" id="c-ti" type="number" min="0" step="50" value="'+(c.taxa_inscricao>0?c.taxa_inscricao:'')+'"></label></div>'+
+    '<label class="field">Taxa para repetir '+(nv==='TEC'?'um módulo ou disciplina':'uma cadeira')+' (MT) <span class="small muted" style="font-weight:400">(0 = não se cobra · é o valor proposto ao cobrar a repetição no percurso do estudante)</span><input class="inp mono" id="c-tr" type="number" min="0" step="50" value="'+(c.taxa_repeticao||'')+'"></label>'+
     '<div id="c-err"></div></div><div class="modal-f"><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="c-ok">'+ic('save')+'Guardar</button></div>');
+  var regAnt=$('#c-reg').value;
+  function verReg(){ var v=$('#c-reg').value, k=v==='curto'; $('#c-durl').textContent=v==='semestral'?'Duração (semestres)':'Duração (anos)'; $('#c-durw').style.display=k?'none':''; $('#c-dcw').style.display=k?'':'none'; $('#c-dch').style.display=k?'':'none'; }
+  $('#c-reg').onchange=function(){ var d=+$('#c-dur').value||1, v=this.value; if(v==='semestral'&&regAnt==='anual') $('#c-dur').value=Math.min(14,d*2); else if(v==='anual'&&regAnt==='semestral') $('#c-dur').value=Math.max(1,Math.ceil(d/2)); else if(v!=='curto'&&regAnt==='curto') $('#c-dur').value=1; regAnt=v; verReg(); }; verReg();
+  function verTI(){ $('#c-tiw').style.display=$('#c-ti-m').value==='p'?'':'none'; } $('#c-ti-m').onchange=verTI; verTI();
   if(!c.id) $('#c-grau').value=EST.graus[nv][nv==='TEC'?1:0].g;
-  $('#c-grau').onchange=function(){ var o=this.options[this.selectedIndex]; $('#c-dur').value=o.getAttribute('data-anos'); };
+  $('#c-grau').onchange=function(){ var o=this.options[this.selectedIndex], a=+o.getAttribute('data-anos')||1; if(this.value==='Curta duração' && $('#c-reg').value!=='curto'){ $('#c-reg').value='curto'; regAnt='curto'; verReg(); } if($('#c-reg').value!=='curto') $('#c-dur').value=$('#c-reg').value==='semestral'?a*2:a; };
   $('#c-ok').onclick=function(){ var btn=this; aGravar(btn,true);
-    api('/ensino-curso-guardar',{id:c.id, nivel:nv, nome:$('#c-nome').value, sigla:$('#c-sigla').value, grau:$('#c-grau').value, duracao:$('#c-dur').value, area:$('#c-area').value, propina:$('#c-prop').value, avaliacao:$('#c-av')?$('#c-av').value:''})
+    api('/ensino-curso-guardar',{id:c.id, nivel:nv, nome:$('#c-nome').value, sigla:$('#c-sigla').value, grau:$('#c-grau').value, duracao:$('#c-dur').value, area:$('#c-area').value, propina:$('#c-prop').value, avaliacao:$('#c-av')?$('#c-av').value:'', regime:$('#c-reg').value, duracao_curta:$('#c-dc').value, duracao_unidade:$('#c-du').value, taxa_repeticao:$('#c-tr').value, taxa_inscricao:$('#c-ti-m').value===''?'':($('#c-ti-m').value==='0'?0:$('#c-ti').value)})
       .then(function(x){ if(x.ok){ fechar(); toast(c.id?'Curso actualizado':'Curso criado'); pTurmas(); } else { aGravar(btn,false); $('#c-err').innerHTML=erroCaixa(x.erro); } }); };
 }
 function opcoesNivel(sel){ var n=(S.escola&&S.escola.niveis&&S.escola.niveis.length)?S.escola.niveis:Object.keys(NIVEL); return n.map(function(k){ return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+NIVEL[k]+'</option>'; }).join(''); }
@@ -493,7 +507,7 @@ function formTurma(t,pre){
   function montarAno(primeira){
     var c=curso(); if(!CURSO_NIV[nv()]||!c){ $('#t-ano').innerHTML=''; verArea(); return; }
     var a=primeira?(t.ano_curso||pre.ano||1):+$('#t-ano').value||1; if(a>c.duracao) a=1;
-    var h=''; for(var i=1;i<=c.duracao;i++) h+='<option value="'+i+'"'+(i===a?' selected':'')+'>'+i+'º ano</option>'; $('#t-ano').innerHTML=h; verArea();
+    var h=''; for(var i=1;i<=c.duracao;i++) h+='<option value="'+i+'"'+(i===a?' selected':'')+'>'+perNome(c,i)+'</option>'; $('#t-ano').innerHTML=h; verArea();
   }
   function propCurso(){ if(t.id) return; var c=curso(); if(CURSO_NIV[nv()] && c && c.propina && !$('#t-prop').dataset.ed) $('#t-prop').value=c.propina; }
   function verArea(){ propCurso(); var n=nv(); $('#t-arw').style.display=(n==='SEC' && parseInt($('#t-classe').value,10)>=10)?'':'none'; sugerirNome(); verDiscs(); }
@@ -549,7 +563,7 @@ function pDisciplinas(){
           var LC=L.filter(function(x){ return x.curso===c.id; }), CLS=nv==='TEC'&&c.avaliacao==='classica';
           html+='<section class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>'+esc(c.nome)+'</h3><div class="sub">'+esc(c.grau)+' · '+LC.length+' '+(nv==='TEC'?termoTec(c.avaliacao==='classica','n'):'cadeira(s)')+(nv==='TEC'?' · <span class="tag">'+(c.avaliacao==='classica'?'Notas 0–20':'Competências')+'</span>':'')+'</div></div><button class="btn sm" data-novac="'+c.id+'">'+ic('plus')+(nv==='TEC'?termoTec(c.avaliacao==='classica','S'):'Cadeira')+'</button></div><div class="card-b">';
           for(var a=1;a<=c.duracao;a++){ var LA=LC.filter(function(x){ return (x.ano_curso||1)===a; });
-            html+='<div class="eyebrow" style="margin:'+(a>1?'14px':'0')+' 0 6px">'+a+'º ano</div>'+(LA.length?'<div class="tbl-wrap"><table>'+cabDisc(nv,CLS)+'<tbody>'+LA.sort(function(p,q){ return (p.semestre||0)-(q.semestre||0); }).map(function(x){ return linhaDisc(x,nv,CLS); }).join('')+'</tbody></table></div>':'<p class="small muted" style="margin:0">Ainda sem '+(nv==='TEC'?termoTec(CLS,'p'):'cadeiras')+' neste ano.</p>'); }
+            html+='<div class="eyebrow" style="margin:'+(a>1?'14px':'0')+' 0 6px">'+perNome(c,a)+'</div>'+(LA.length?'<div class="tbl-wrap"><table>'+cabDisc(nv,CLS)+'<tbody>'+LA.sort(function(p,q){ return (p.semestre||0)-(q.semestre||0); }).map(function(x){ return linhaDisc(x,nv,CLS); }).join('')+'</tbody></table></div>':'<p class="small muted" style="margin:0">Ainda sem '+(nv==='TEC'?termoTec(CLS,'p'):'cadeiras')+(curto(c)?'.':' neste '+(semestral(c)?'semestre':'ano')+'.')+'</p>'); }
           html+='</div></section>';
         });
       } else {
@@ -595,7 +609,7 @@ function formDisc(x){
     $('#d-tcw').style.display=mod?'':'none'; $('#d-raw').style.display=mod?'':'none';
     $('#d-tit').textContent=(x.id?'Editar ':(n==='TEC'&&!cl)?'Novo ':'Nova ')+(n==='TEC'?termoTec(cl,'s'):(TERMO[n]||'disciplina')); }
   function montarAno(primeira){ modeloCampos(); var c=(S.cursos||[]).filter(function(k){ return k.id===$('#d-curso').value; })[0]; if(!c){ $('#d-ano').innerHTML=''; return; }
-    var a=primeira?(x.ano_curso||1):+$('#d-ano').value||1, h=''; if(a>c.duracao) a=1; for(var i=1;i<=c.duracao;i++) h+='<option value="'+i+'"'+(i===a?' selected':'')+'>'+i+'º ano</option>'; $('#d-ano').innerHTML=h; }
+    var a=primeira?(x.ano_curso||1):+$('#d-ano').value||1, h=''; if(a>c.duracao) a=1; for(var i=1;i<=c.duracao;i++) h+='<option value="'+i+'"'+(i===a?' selected':'')+'>'+perNome(c,i)+'</option>'; $('#d-ano').innerHTML=h; }
   $('#d-nivel').onchange=function(){ montar(false); }; $('#d-curso').onchange=function(){ montarAno(false); };
   function crH(){ var h=+$('#d-horas').value||0; $('#d-crh').textContent=h?'Créditos: '+Math.round(h/10)+' (1 crédito = 10 horas, QNQP)':''; } $('#d-horas').oninput=crH; crH();
   if(CURSO_NIV[nv0] && !(S.cursos||[]).length){ api('/ensino-cursos').then(function(r){ if(r.ok){ S.cursos=r.cursos; montar(true); } }); } else montar(true);
@@ -708,9 +722,9 @@ function pPropinas(){
     var tm={}; S.turmas.forEach(function(x){ tm[x.id]=x; });
     var L=d.estudantes, T=d.totais, R=d.regras||{};
     var semProp=L.length && L.every(function(e){ return !e.propinas.length; });
-    $('#page').innerHTML=ph('Financeiro','Propinas e multas','Vencem a '+(R.dia_limite||10)+' de cada mês · multa de '+(R.multa||0)+'% por mês de atraso, com tecto de '+(R.multa_max||0)+'%.',
+    $('#page').innerHTML=ph('Financeiro','Propinas e multas','Vencem a '+(R.dia_limite||10)+' de cada mês · '+textoMulta(R)+'.',
       '<select class="sel" id="pf-t"><option value="">Todas as turmas</option>'+S.turmas.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.filtroTurma?' selected':'')+'>'+esc(x.nome)+'</option>'; }).join('')+'</select>'+
-      '<button class="btn" id="cob-sms">'+ic('mega')+'Avisos de cobrança</button><button class="btn pri" id="gerar">'+ic('plus')+'Gerar mensalidades</button>')+
+      (S.papel==='Direccao'?'<button class="btn" id="multas">Regras de multa</button>':'')+'<button class="btn" id="cob-sms">'+ic('mega')+'Avisos de cobrança</button><button class="btn pri" id="gerar">'+ic('plus')+'Gerar mensalidades</button>')+
       avisoPaySuite()+'<div class="grid g4">'+[['Cobrado',mt(T.cobrado)],['Em dívida',mt(T.divida)],['Das quais multas',mt(T.multas)],['Estudantes em atraso',grp(T.atraso)]].map(function(k){ return '<div class="card kpi"><div class="l">'+k[0]+'</div><div class="v" style="font-size:22px">'+k[1]+'</div></div>'; }).join('')+'</div>'+
       (!S.turmas.length? vazio('layers','Crie primeiro as turmas','A propina mensal de cada turma define o valor das mensalidades.') :
        !L.length? vazio('users','Ainda não há estudantes','Matricule estudantes para gerar as mensalidades.') :
@@ -726,6 +740,7 @@ function pPropinas(){
     $('#pf-t').onchange=function(){ S.filtroTurma=this.value; pPropinas(); };
     $('#gerar').onclick=formGerar;
     $('#cob-sms').onclick=formCobranca;
+    var bm=$('#multas'); if(bm) bm.onclick=function(){ formMultas(R); };
     $$('[data-cob]').forEach(function(b){ b.onclick=function(){ cobrar(L.filter(function(e){return e.id===b.getAttribute('data-cob');})[0]); }; });
   });
 }
@@ -741,6 +756,28 @@ function formGerar(){
       fechar(); toast(r.criadas? r.criadas+' mensalidades criadas' : 'Não havia mensalidades novas para criar'+(r.turmas_sem_valor?' · há turmas sem propina definida':'')); pPropinas(); }); };
 }
 function voltarCobranca(){ if(S.pag==='instruendos') pInstruendos(); else pPropinas(); }
+// v6.6 · regras de multa: percentagem da mensalidade ou valor fixo; por cada mês de atraso ou uma só vez
+function textoMulta(R){ R=R||{}; var mes=R.multa_modo!=='unica';
+  if(R.multa_tipo==='fixo') return R.multa_valor? 'multa de '+mt(R.multa_valor)+(mes?' por cada mês de atraso':', uma só vez')+(mes&&R.multa_valor_max?', até '+mt(R.multa_valor_max):'') : 'sem multa';
+  return R.multa? 'multa de '+R.multa+'%'+(mes?' por mês de atraso':', uma só vez')+(mes&&R.multa_max?', com tecto de '+R.multa_max+'%':'') : 'sem multa'; }
+function formMultas(R){
+  R=R||{}; var tipo=R.multa_tipo==='fixo'?'fixo':'percent';
+  modal('<div class="modal-h"><h3>Regras de multa</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b">'+
+    '<label class="field">Dia limite de pagamento em cada mês<input class="inp" id="mu-dia" type="number" min="1" max="28" value="'+(R.dia_limite||10)+'"><span class="small muted" style="font-weight:400">Vale para as mensalidades que gerar a partir de agora. As que já existem mantêm a data de vencimento.</span></label>'+
+    '<label class="field">Como se calcula a multa<select class="sel" id="mu-tipo"><option value="percent"'+(tipo==='percent'?' selected':'')+'>Percentagem da mensalidade</option><option value="fixo"'+(tipo==='fixo'?' selected':'')+'>Valor fixo em meticais</option></select></label>'+
+    '<div class="frow" id="mu-pw"><label class="field">Percentagem (%)<input class="inp" id="mu-pct" type="number" min="0" max="100" step="0.5" value="'+(R.multa==null?10:R.multa)+'"></label><label class="field">Tecto máximo (%) <span class="small muted" style="font-weight:400">0 = sem tecto</span><input class="inp" id="mu-max" type="number" min="0" max="300" step="0.5" value="'+(R.multa_max==null?25:R.multa_max)+'"></label></div>'+
+    '<div class="frow" id="mu-vw"><label class="field">Valor da multa (MT)<input class="inp mono" id="mu-val" type="number" min="0" step="10" value="'+(R.multa_valor||'')+'"></label><label class="field">Tecto máximo (MT) <span class="small muted" style="font-weight:400">0 = sem tecto</span><input class="inp mono" id="mu-vmax" type="number" min="0" step="10" value="'+(R.multa_valor_max||'')+'"></label></div>'+
+    '<label class="field">Quantas vezes se aplica<select class="sel" id="mu-modo"><option value="mes"'+(R.multa_modo!=='unica'?' selected':'')+'>Por cada mês de atraso (vai somando)</option><option value="unica"'+(R.multa_modo==='unica'?' selected':'')+'>Uma só vez, por mais meses que passem</option></select></label>'+
+    '<p class="small" id="mu-ex" style="margin:0;background:var(--surface2);border-radius:10px;padding:10px 12px"></p>'+
+    '<div id="mu-err"></div></div><div class="modal-f"><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="mu-ok">'+ic('save')+'Guardar</button></div>');
+  function ver(){ var f=$('#mu-tipo').value==='fixo'; $('#mu-pw').style.display=f?'none':''; $('#mu-vw').style.display=f?'':'none';
+    var mes=$('#mu-modo').value==='mes', b=1500, m=function(n){ var v=n*(mes?1:1); if(!mes) n=1; if(f){ var x=(+$('#mu-val').value||0)*n, t=+$('#mu-vmax').value||0; return Math.round(t>0?Math.min(x,t):x); } var pc=(+$('#mu-pct').value||0)*n, tp=+$('#mu-max').value||0; return Math.round(b*(tp>0?Math.min(pc,tp):pc)/100); };
+    $('#mu-ex').innerHTML='Exemplo com uma mensalidade de '+mt(b)+': com 1 mês de atraso paga <b>'+mt(b+m(1))+'</b>; com 3 meses de atraso paga <b>'+mt(b+m(3))+'</b>. As multas aplicam-se às mensalidades ainda por pagar; as já pagas não mudam.'; }
+  ['mu-tipo','mu-modo','mu-pct','mu-max','mu-val','mu-vmax'].forEach(function(i){ $('#'+i).oninput=ver; $('#'+i).onchange=ver; }); ver();
+  $('#mu-ok').onclick=function(){ var btn=this; aGravar(btn,true);
+    api('/multas-regras-guardar',{dia_limite:$('#mu-dia').value, tipo:$('#mu-tipo').value, modo:$('#mu-modo').value, percent:$('#mu-pct').value, percent_max:$('#mu-max').value, valor:$('#mu-val').value, valor_max:$('#mu-vmax').value})
+      .then(function(r){ if(!r.ok){ aGravar(btn,false); $('#mu-err').innerHTML=erroCaixa(r.erro); return; } if(S.escola) S.escola.regras=r.regras; fechar(); toast('Regras de multa guardadas'); pPropinas(); }); };
+}
 function cobrar(e){
   var abertas=e.propinas.filter(function(p){ return p.estado!=='paga'; });
   var sel={}; abertas.forEach(function(p){ if(p.estado==='atrasada') sel[p.id]=1; }); if(!Object.keys(sel).length && abertas[0]) sel[abertas[0].id]=1;
@@ -1383,9 +1420,9 @@ function editarLink(l){
     '<div class="eyebrow">Página</div>'+
     '<label class="field">Título<input class="inp" id="lk-t" maxlength="90" value="'+esc(l.titulo)+'" placeholder="Ex.: Inscrições 2027 · 8ª Classe"></label>'+
     '<label class="field">Texto da página<textarea class="inp" id="lk-d" rows="4" maxlength="2000" placeholder="Ex.: As inscrições para o ano lectivo 2027 estão abertas. Traga no início das aulas o BI e a declaração da escola anterior.">'+esc(l.descricao)+'</textarea></label>'+
-    '<div class="frow"><label class="field">Taxa de inscrição (MT)<input class="inp mono" id="lk-p" type="number" min="0" step="50" value="'+(l.preco||0)+'"><span class="small muted" style="font-weight:400">0 = inscrição gratuita</span></label>'+
+    '<div class="frow"><label class="field">Inscrição<select class="sel" id="lk-pm"><option value="0"'+(l.preco?'':' selected')+'>Gratuita</option><option value="1"'+(l.preco?' selected':'')+'>Paga</option></select><span class="small muted" style="font-weight:400">Cada curso pode ter a sua (em «Editar curso»)</span></label><label class="field" id="lk-pw">Taxa de inscrição (MT)<input class="inp mono" id="lk-p" type="number" min="0" step="50" value="'+(l.preco||'')+'"></label>'+
     '<label class="field">Nível<select class="sel" id="lk-n"><option value="">Qualquer</option>'+niveis.map(function(k){ return '<option value="'+k+'"'+(k===l.nivel?' selected':'')+'>'+(NIVEL[k]||k)+'</option>'; }).join('')+'</select><span class="small muted" style="font-weight:400">Superior e condução: encarregado opcional</span></label></div>'+
-    '<div class="frow" id="lk-alw"><label class="field" id="lk-clw">Classe<select class="sel" id="lk-cl"></select></label><label class="field" id="lk-cuw">Curso<select class="sel" id="lk-cu"></select></label><label class="field" id="lk-anw">Ano<select class="sel" id="lk-an"></select></label></div>'+
+    '<div class="frow" id="lk-alw"><label class="field" id="lk-clw">Classe<select class="sel" id="lk-cl"></select></label><label class="field" id="lk-cuw">Curso<select class="sel" id="lk-cu"></select></label><label class="field" id="lk-anw">Ano ou semestre<select class="sel" id="lk-an"></select></label></div>'+
     '<div class="frow"><label class="field">Data limite (opcional)<input class="inp" id="lk-pr" type="date" value="'+esc(l.prazo)+'"></label><label class="field">Vagas (opcional)<input class="inp mono" id="lk-v" type="number" min="0" value="'+(l.vagas||'')+'" placeholder="Sem limite"></label></div>'+
     '<div class="eyebrow" style="margin-top:6px">Aparência</div>'+
     '<div class="field">Cor principal<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+CORES_LINK.map(function(c){ return '<button type="button" class="lk-cor" data-cor="'+c+'" style="background:'+c+'"></button>'; }).join('')+'<input type="color" id="lk-c" value="'+esc(l.cor)+'" style="width:44px;height:34px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none"></div></div>'+
@@ -1422,11 +1459,12 @@ function editarLink(l){
     $('#lk-alw').style.display=(g||k)?'':'none'; $('#lk-clw').style.display=g?'':'none'; $('#lk-cuw').style.display=k?'':'none'; $('#lk-anw').style.display=k?'':'none';
     if(g&&EST){ $('#lk-cl').innerHTML='<option value="">O candidato escolhe a classe</option>'+EST.classes[n].map(function(c){ return '<option value="'+esc(c)+'"'+(c===l.classe?' selected':'')+'>'+esc(nomeClasse(n,c))+'</option>'; }).join(''); }
     if(k){ $('#lk-cu').innerHTML='<option value="">O candidato escolhe o curso</option>'+(S.cursos||[]).filter(function(c){ return c.nivel===n; }).map(function(c){ return '<option value="'+c.id+'"'+(c.id===l.curso?' selected':'')+'>'+esc(c.nome)+'</option>'; }).join(''); anosLk(); } }
-  function anosLk(){ var c=(S.cursos||[]).filter(function(x){ return x.id===$('#lk-cu').value; })[0], h=''; if(c) for(var i=1;i<=c.duracao;i++) h+='<option value="'+i+'"'+(i===(l.ano_curso||1)?' selected':'')+'>'+i+'º ano</option>'; $('#lk-an').innerHTML=h||'<option value="">—</option>'; }
+  function verPago(){ $('#lk-pw').style.display=$('#lk-pm').value==='1'?'':'none'; } $('#lk-pm').onchange=verPago; verPago();
+  function anosLk(){ var c=(S.cursos||[]).filter(function(x){ return x.id===$('#lk-cu').value; })[0], h=''; if(c) for(var i=1;i<=c.duracao;i++) h+='<option value="'+i+'"'+(i===(l.ano_curso||1)?' selected':'')+'>'+perNome(c,i)+'</option>'; $('#lk-an').innerHTML=h||'<option value="">—</option>'; }
   $('#lk-n').addEventListener('change',verAlvoLk); $('#lk-cu').onchange=anosLk; carregarEstrutura(verAlvoLk);
   $('#lk-qa').onclick=function(){ C.push({rotulo:'',tipo:'texto',opcoes:[],obrigatorio:false}); verQ(); var u=$$('[data-qr]').pop(); if(u) u.focus(); };
   $('#lk-ok').onclick=function(){ var btn=this; aGravar(btn,true);
-    api('/link-guardar',{ id:l.id, titulo:$('#lk-t').value, descricao:$('#lk-d').value, preco:$('#lk-p').value, nivel:$('#lk-n').value, classe:$('#lk-cl').value, curso:$('#lk-cu').value, ano_curso:$('#lk-an').value, prazo:$('#lk-pr').value, vagas:$('#lk-v').value,
+    api('/link-guardar',{ id:l.id, titulo:$('#lk-t').value, descricao:$('#lk-d').value, preco:$('#lk-pm').value==='1'?$('#lk-p').value:0, nivel:$('#lk-n').value, classe:$('#lk-cl').value, curso:$('#lk-cu').value, ano_curso:$('#lk-an').value, prazo:$('#lk-pr').value, vagas:$('#lk-v').value,
       cor:$('#lk-c').value, capa:capa, campos:C.map(function(c){ return {rotulo:c.rotulo, tipo:c.tipo, opcoes:(c.opcoes||[]).map(function(o){ return String(o).trim(); }).filter(Boolean), obrigatorio:!!c.obrigatorio}; }),
       mensagem:$('#lk-m').value, contacto:$('#lk-ct').value, whatsapp:$('#lk-w').value, activo:l.activo!==false }).then(function(r){
       if(!r.ok){ aGravar(btn,false); $('#lk-err').innerHTML=erroCaixa(r.erro); return; }
@@ -2242,7 +2280,7 @@ function montarAlvo(pre, aoMudar){
     if(g){ var cs=(EST&&EST.classes[n])||[], cl=primeira&&pre.classe||cs[0]; $('#ma-clw').firstChild.textContent=n==='ESC'?'Sala (idade)':'Classe'; $('#ma-cl').innerHTML=cs.map(function(c){ return '<option value="'+esc(c)+'"'+(c===cl?' selected':'')+'>'+esc(nomeClasse(n,c))+'</option>'; }).join(''); }
     if(k){ var L=(S.cursos||[]).filter(function(c){ return c.nivel===n; }), cu=primeira&&pre.curso||(L[0]&&L[0].id); $('#ma-cu').innerHTML=L.length?L.map(function(c){ return '<option value="'+c.id+'"'+(c.id===cu?' selected':'')+'>'+esc(c.nome)+'</option>'; }).join(''):'<option value="">— crie primeiro o curso —</option>'; anos(primeira); }
     aoMudar(); }
-  function anos(primeira){ var c=(S.cursos||[]).filter(function(x){ return x.id===$('#ma-cu').value; })[0], h=''; if(c){ var a=primeira&&pre.ano||1; for(var i=1;i<=c.duracao;i++) h+='<option value="'+i+'"'+(i===a?' selected':'')+'>'+i+'º ano</option>'; } $('#ma-an').innerHTML=h; }
+  function anos(primeira){ var c=(S.cursos||[]).filter(function(x){ return x.id===$('#ma-cu').value; })[0], h=''; if(c){ var a=primeira&&pre.ano||1; for(var i=1;i<=c.duracao;i++) h+='<option value="'+i+'"'+(i===a?' selected':'')+'>'+perNome(c,i)+'</option>'; } $('#ma-an').innerHTML=h; }
   $('#ma-n').onchange=function(){ montar(false); }; $('#ma-cl').onchange=aoMudar; $('#ma-cu').onchange=function(){ anos(false); aoMudar(); }; $('#ma-an').onchange=aoMudar;
   montar(true);
   return function(){ var n=nv(); return GERAL[n]?{nivel:n, classe:$('#ma-cl').value}:{nivel:n, curso:$('#ma-cu').value, ano:$('#ma-an').value}; };
@@ -2256,6 +2294,7 @@ function formMatricula(pre){
   modal('<div class="modal-h"><h3>Matricular estudante</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b">'+
     '<div class="frow"><label class="field">Nome completo<input class="inp" id="m-nome" placeholder="Ex.: Délcio Tembe"></label><label class="field">Tipo de matrícula<select class="sel" id="m-tipo"><option value="nova">Nova matrícula</option><option value="transferencia">Transferência de outra escola</option></select></label></div>'+
     '<label class="field" id="m-antw" style="display:none">Escola de proveniência<input class="inp" id="m-ant" placeholder="Ex.: Escola Primária Completa da Polana"></label>'+
+    '<label class="field">Código do estudante <span class="small muted" style="font-weight:400">(opcional · deixe vazio para o sistema dar o número seguinte, por exemplo 2027-0001)</span><input class="inp mono" id="m-num" maxlength="20" placeholder="Automático" style="text-transform:uppercase"></label>'+
     seletorAlvo(pre)+
     '<label class="field">Turma<select class="sel" id="m-turma"><option value="">Automática · a primeira com vaga</option></select><span class="small muted" style="font-weight:400" id="m-th"></span></label>'+
     '<div class="frow"><label class="field">Sexo<select class="sel" id="m-sexo"><option value="">—</option><option value="F">Feminino</option><option value="M">Masculino</option></select></label><label class="field">Data de nascimento<input class="inp" id="m-nasc" type="date"></label></div>'+
@@ -2279,7 +2318,7 @@ function formMatricula(pre){
   $('#m-tipo').onchange=function(){ verAnt(); carregarOpcoes(); }; verAnt(); carregarOpcoes();
   function enviar(btn, forcar){ var a=alvo();
     recolherDocs(DOCS,'md').then(function(docs){
-      return api('/matricular',Object.assign(a,{ nome:$('#m-nome').value, turma:$('#m-turma').value, tipo:$('#m-tipo').value, escola_anterior:$('#m-ant').value, sexo:$('#m-sexo').value, nascimento:$('#m-nasc').value, enc_nome:$('#m-enc').value, enc_telefone:$('#m-tel').value, enc_parentesco:$('#m-par').value, enc_email:$('#m-email').value, saude:$('#m-saude').value, telefone:$('#m-tel-est').value, docs:docs, forcar:!!forcar }));
+      return api('/matricular',Object.assign(a,{ numero:$('#m-num').value, nome:$('#m-nome').value, turma:$('#m-turma').value, tipo:$('#m-tipo').value, escola_anterior:$('#m-ant').value, sexo:$('#m-sexo').value, nascimento:$('#m-nasc').value, enc_nome:$('#m-enc').value, enc_telefone:$('#m-tel').value, enc_parentesco:$('#m-par').value, enc_email:$('#m-email').value, saude:$('#m-saude').value, telefone:$('#m-tel-est').value, docs:docs, forcar:!!forcar }));
     }).then(function(r){
       if(r.ok){ fechar(); toast('Matriculado · Nº '+r.numero+' · '+r.turma.nome+(r.turma_criada?' (turma nova)':'')+(r.docs_completos?'':' · documentos em falta')); S.filtroTurma=''; pEstudantes(); return; }
       if(r.pode_forcar && confirm(r.erro+'\n\nQuer continuar mesmo assim?')) return enviar(btn,true);
@@ -2361,6 +2400,7 @@ function pMatriculas(){
           '<div class="frow"><label class="field">Ano lectivo das matrículas<input class="inp mono" id="mc-ano" value="'+esc(c.ano)+'" maxlength="4"></label><label class="field">Máximo de alunos por turma<input class="inp" id="mc-max" type="number" min="5" max="200" value="'+c.turma_max+'"></label></div>'+
           '<label class="small" style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:600;margin:6px 0"><input type="checkbox" id="mc-ab"'+(c.abertas?' checked':'')+'> Matrículas abertas (balcão e online)</label>'+
           '<label class="small" style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:600;margin:6px 0"><input type="checkbox" id="mc-auto"'+(c.turmas_auto?' checked':'')+'> Criar a turma seguinte automaticamente quando a anterior encher (Turma 1, Turma 2, Turma 3…) e avisar a Direcção por email</label>'+
+          '<label class="field" style="max-width:420px">Avisar a Direcção por email e SMS quando faltarem estas vagas para encher as turmas de uma classe ou de um curso <span class="small muted" style="font-weight:400">(0 = não avisar)</span><input class="inp" id="mc-av" type="number" min="0" max="50" value="'+(c.aviso_vagas==null?5:c.aviso_vagas)+'"></label>'+
           '<p class="small muted" style="margin:4px 0 0">O ano lectivo da escola (para pautas e propinas) é '+esc(d.ano_escola||'—')+'. As matrículas podem abrir antes, para o ano seguinte.</p></section>'+
         '<section class="card card-b" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div class="eyebrow">Documentos exigidos</div><select class="sel" id="mc-dk" style="max-width:320px">'+chaves.map(function(k){ return '<option value="'+esc(k[0])+'"'+(k[0]===S.DK?' selected':'')+'>'+esc(k[1])+'</option>'; }).join('')+'</select></div>'+
           '<div id="mc-docs" style="display:flex;flex-direction:column;gap:6px">'+L.map(function(x,i){ return '<div style="display:flex;gap:8px;align-items:center"><input class="inp" data-dn="'+i+'" value="'+esc(x.nome)+'" style="flex:1"><label class="small" style="display:flex;gap:6px;align-items:center;white-space:nowrap;font-weight:600"><input type="checkbox" data-do="'+i+'"'+(x.obrigatorio?' checked':'')+'> Obrigatório</label><button class="btn sm danger" data-dx="'+i+'">'+ic('trash')+'</button></div>'; }).join('')+'</div>'+
@@ -2374,7 +2414,7 @@ function pMatriculas(){
       $('#mc-dpad').onclick=function(){ if(!confirm('Repor a lista padrão em todos os níveis?')) return; docs=JSON.parse(JSON.stringify(d.padrao)); desenhar(); };
       var dcl=$('#mc-dcl'); if(dcl) dcl.onclick=function(){ var n=niv.filter(function(x){ return GERAL[x]; })[0], cl=prompt('Para que classe? Escreva por exemplo '+(n==='SEC'?'11ª':'4ª')); if(!cl) return; cl=cl.trim().replace(/^(\d+)a?$/,'$1ª');
         var nv=niv.filter(function(x){ return EST&&EST.classes[x]&&EST.classes[x].indexOf(cl)>=0; })[0]; if(!nv){ toast('Classe não encontrada'); return; } lerL(); var k=nv+':'+cl; if(!docs[k]) docs[k]=JSON.parse(JSON.stringify(docs[nv]||[])); if(!chaves.some(function(x){ return x[0]===k; })) chaves.push([k, NIVEL[nv]+' · '+cl+' classe']); S.DK=k; desenhar(); };
-      $('#mc-ok').onclick=function(){ var btn=this; lerL(); aGravar(btn,true); api('/matriculas-config-guardar',{ano:$('#mc-ano').value, turma_max:$('#mc-max').value, abertas:$('#mc-ab').checked, turmas_auto:$('#mc-auto').checked, docs:docs}).then(function(x){ aGravar(btn,false); if(!x.ok){ $('#mc-err').innerHTML=erroCaixa(x.erro); return; } $('#mc-err').innerHTML=''; toast('Configuração guardada'); c.ano=$('#mc-ano').value; }); };
+      $('#mc-ok').onclick=function(){ var btn=this; lerL(); aGravar(btn,true); api('/matriculas-config-guardar',{ano:$('#mc-ano').value, turma_max:$('#mc-max').value, abertas:$('#mc-ab').checked, turmas_auto:$('#mc-auto').checked, aviso_vagas:$('#mc-av').value, docs:docs}).then(function(x){ aGravar(btn,false); if(!x.ok){ $('#mc-err').innerHTML=erroCaixa(x.erro); return; } $('#mc-err').innerHTML=''; toast('Configuração guardada'); c.ano=$('#mc-ano').value; }); };
       $('#mc-ren').onclick=function(){ renovarModal(c.ano); };
     }
     desenhar();
@@ -2426,12 +2466,18 @@ function percursoModal(id, depois){
   api('/tecnico-percurso',{estudante:id}).then(function(r){ var b=$('#pc-b'); if(!b) return; if(!r.ok){ b.innerHTML=erroCaixa(r.erro); return; }
     var p=r.percurso, x=p.resumo, s=p.estagio, anos={}, CL=p.curso.avaliacao==='classica';
     p.modulos.forEach(function(m){ (anos[m.ano||0]=anos[m.ano||0]||[]).push(m); });
-    b.innerHTML='<p style="margin:0"><b>'+esc(r.estudante.nome)+'</b> <span class="mono muted">'+esc(r.estudante.numero)+'</span> · '+esc(p.curso.nome)+' · '+esc(p.curso.grau)+(p.ano?' · '+p.ano+'º ano':'')+' · '+(x.apto?'<span class="pill ok">Apto para certificação</span>':'<span class="pill info">Em formação</span>')+'</p>'+
+    b.innerHTML='<p style="margin:0"><b>'+esc(r.estudante.nome)+'</b> <span class="mono muted">'+esc(r.estudante.numero)+'</span> · '+esc(p.curso.nome)+' · '+esc(p.curso.grau)+(p.ano?' · '+perNome(p.curso,p.ano):'')+' · '+(x.apto?'<span class="pill ok">Apto para certificação</span>':'<span class="pill info">Em formação</span>')+'</p>'+
       (p.curso.avaliacao==='classica'?'<p class="small muted" style="margin:6px 0 0">Este curso trabalha com disciplinas e notas de 0 a 20: a disciplina conta como concluída quando está aprovada ou dispensada.</p>':'')+
       '<div class="grid g4" style="margin:12px 0">'+(CL?[['Disciplinas aprovadas',x.competentes+' / '+x.modulos],['Por concluir',x.faltam],['Média',x.media!=null?GSPauta.fmt(x.media):'—'],['Estágio',p.estagio_nome]]:[['Módulos competentes',x.competentes+' / '+x.modulos],['Créditos',x.creditos+' / '+x.creditos_total],['Horas concluídas',x.horas],['Estágio',p.estagio_nome]]).map(function(k){ return '<div class="card kpi"><div class="l">'+k[0]+'</div><div class="v" style="font-size:18px">'+esc(String(k[1]))+'</div></div>'; }).join('')+'</div>'+
-      (p.modulos.length? Object.keys(anos).sort().map(function(a){ return '<div class="eyebrow" style="margin:10px 0 6px">'+(+a?a+'º ano':'Sem ano')+'</div><div class="tbl-wrap"><table><thead><tr>'+(CL?'<th>Disciplina</th>':'<th>Código</th><th>Módulo</th><th>Tipo</th><th class="r">Horas</th><th class="r">Créd.</th>')+'<th>Resultado</th><th class="r">Classif.</th></tr></thead><tbody>'+
-        anos[a].map(function(m){ var st=EST_COMP_D[m.estado]||[m.estado_nome,'muted']; if(CL) st=[m.estado_nome,st[1]]; return '<tr>'+(CL?'<td><b>'+esc(m.nome)+'</b></td>':'<td class="mono small">'+esc(m.codigo||'—')+'</td><td><b>'+esc(m.nome)+'</b></td><td class="small">'+esc(m.tipo)+'</td><td class="r num">'+(m.horas||'—')+'</td><td class="r num">'+(m.creditos||'—')+'</td>')+'<td><span class="pill '+st[1]+'">'+st[0]+'</span></td><td class="r num">'+(m.nota!=null?GSPauta.fmt(m.nota):'—')+'</td></tr>'; }).join('')+'</tbody></table></div>'; }).join('')
+      (p.modulos.length? Object.keys(anos).sort().map(function(a){ return '<div class="eyebrow" style="margin:10px 0 6px">'+(+a?perNome(p.curso,a):'Sem período')+'</div><div class="tbl-wrap"><table><thead><tr>'+(CL?'<th>Disciplina</th>':'<th>Código</th><th>Módulo</th><th>Tipo</th><th class="r">Horas</th><th class="r">Créd.</th>')+'<th>Resultado</th><th class="r">Classif.</th></tr></thead><tbody>'+
+        anos[a].map(function(m){ var st=EST_COMP_D[m.estado]||[m.estado_nome,'muted']; if(CL) st=[m.estado_nome,st[1]]; return '<tr>'+(CL?'<td><b>'+esc(m.nome)+'</b></td>':'<td class="mono small">'+esc(m.codigo||'—')+'</td><td><b>'+esc(m.nome)+'</b></td><td class="small">'+esc(m.tipo)+'</td><td class="r num">'+(m.horas||'—')+'</td><td class="r num">'+(m.creditos||'—')+'</td>')+'<td><span class="pill '+st[1]+'">'+st[0]+'</span>'+(m.repeticao?' <span class="pill '+(m.repeticao==='paga'?'ok':'warn')+'" title="Cobrança de repetição">Repetição '+(m.repeticao==='paga'?'paga':'por pagar')+'</span>':'')+'</td><td class="r num">'+(m.nota!=null?GSPauta.fmt(m.nota):'—')+'</td></tr>'; }).join('')+'</tbody></table></div>'; }).join('')
         : '<p class="muted">Este curso ainda não tem '+termoTec(CL,'p')+'. Crie primeiro em «'+termoTec(modeloTec()==='disciplinas','P')+'».</p>')+
+      (function(){ var F=p.modulos.filter(function(m){ return m.estado==='anc'; }); if(S.papel!=='Direccao') return '';
+        return '<section class="card card-b" style="margin-top:14px"><b>Repetição de '+termoTec(CL,'p')+'</b><p class="small muted" style="margin:4px 0 10px">Quem '+(CL?'reprovou':'ficou «Ainda não competente»')+' pode pagar para repetir. A cobrança aparece em «Propinas e multas» e no portal, e paga-se como qualquer outra.</p>'+
+          (F.length? '<div class="chk" style="grid-template-columns:1fr">'+F.map(function(m){ return '<label><input type="checkbox" class="pc-rm" value="'+m.id+'"'+(m.repeticao==='aberta'?' disabled':' checked')+'><span>'+esc(m.nome)+(m.repeticao==='aberta'?' <span class="pill warn">já cobrado, por pagar</span>':m.repeticao==='paga'?' <span class="pill ok">repetição anterior paga</span>':'')+'</span></label>'; }).join('')+'</div>' : '<p class="small muted" style="margin:0 0 8px">Não há '+termoTec(CL,'p')+' '+(CL?'reprovadas':'por repetir')+' neste momento.</p>')+
+          '<div class="frow" style="margin-top:8px"><label class="field">Valor por cada repetição (MT)<input class="inp mono" id="pc-rv" type="number" min="0" step="50" value="'+(p.curso.taxa_repeticao||'')+'" placeholder="Defina a taxa no curso"></label><label class="field">Acréscimo na mensalidade enquanto repete (MT) <span class="small muted" style="font-weight:400">0 = sem acréscimo</span><input class="inp mono" id="pc-ra" type="number" min="0" step="50" value="'+(r.estudante.acrescimo||'')+'"></label></div>'+
+          '<p class="small muted" style="margin:0">O acréscimo entra nas mensalidades que gerar a partir de agora para este estudante. Ponha 0 quando ele deixar de repetir.</p><div id="pc-rerr"></div>'+
+          '<div style="margin-top:8px"><button class="btn pri" id="pc-rg">'+ic('save')+'Cobrar repetição e guardar acréscimo</button></div></section>'; })()+
       '<section class="card card-b" style="margin-top:14px"><b>Estágio profissional</b><p class="small muted" style="margin:4px 0 10px">Obrigatório para a certificação. Registe a empresa ou instituição, as datas, as horas cumpridas e o resultado dado pelo supervisor.</p>'+
         '<div class="frow"><label class="field">Situação<select class="sel" id="pc-est">'+EST_ESTAGIO.map(function(k){ return '<option value="'+k[0]+'"'+(k[0]===s.estado?' selected':'')+'>'+k[1]+'</option>'; }).join('')+'</select></label><label class="field">Local (empresa ou instituição)<input class="inp" id="pc-loc" maxlength="120" value="'+esc(s.local)+'"></label></div>'+
         '<div class="frow"><label class="field">Supervisor na empresa<input class="inp" id="pc-sup" maxlength="80" value="'+esc(s.supervisor)+'"></label><label class="field">Tutor da escola<input class="inp" id="pc-tut" maxlength="80" value="'+esc(s.tutor)+'"></label></div>'+
@@ -2443,6 +2489,9 @@ function percursoModal(id, depois){
     $$('[data-fechar]',$('#pc-f')).forEach(function(k){ k.onclick=function(){ fechar(); if(depois) depois(); }; });
     $('#pc-reg').onclick=function(){ janelaImprimir('Registo de avaliação · '+r.estudante.nome, registoAvaliacao(r)); };
     var dc=$('#pc-dec'); if(dc) dc.onclick=function(){ janelaImprimir('Declaração · '+r.estudante.nome, declaracaoConclusao(r)); };
+    var rg=$('#pc-rg'); if(rg) rg.onclick=function(){ var btn=this, ms=$$('.pc-rm').filter(function(c){ return c.checked && !c.disabled; }).map(function(c){ return c.value; }); aGravar(btn,true);
+      api('/repeticao-cobrar',{estudante:id, modulos:ms, valor:$('#pc-rv').value, acrescimo:$('#pc-ra').value===''?0:$('#pc-ra').value}).then(function(z){ if(!z.ok){ aGravar(btn,false); $('#pc-rerr').innerHTML=erroCaixa(z.erro); return; }
+        toast((z.criadas?z.criadas+' cobrança(s) de repetição criada(s) · '+mt(z.valor)+' cada':'Sem cobranças novas')+(z.acrescimo?' · acréscimo de '+mt(z.acrescimo)+' por mês':'')); percursoModal(id, depois); }); };
     $('#pc-g').onclick=function(){ var btn=this; aGravar(btn,true);
       api('/tecnico-estagio-guardar',{estudante:id, estado:$('#pc-est').value, local:$('#pc-loc').value, supervisor:$('#pc-sup').value, tutor:$('#pc-tut').value, inicio:$('#pc-ini').value, fim:$('#pc-fim').value, horas:$('#pc-h').value, horas_exigidas:$('#pc-hx').value, nota:$('#pc-n').value, obs:$('#pc-o').value})
         .then(function(z){ if(!z.ok){ aGravar(btn,false); $('#pc-err').innerHTML=erroCaixa(z.erro); return; } toast('Estágio guardado'); percursoModal(id, depois); }); };

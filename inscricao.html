@@ -119,18 +119,28 @@ function formulario(erro){
     '<label class="field">Email (opcional)<input class="inp" id="f-email" type="email" maxlength="120"></label>'+
     (L.campos.length?'<div class="sec">Mais informações</div>'+L.campos.map(campo).join(''):'')+
     '<div class="sec">Documentos <span class="small muted" style="text-transform:none;letter-spacing:0;font-weight:500">(pode enviar já, ou entregar na escola)</span></div><div id="f-docs"></div>'+
-    (L.preco?'<div class="sec">Pagamento · '+mt(L.preco)+'</div>'+
-      '<label class="field" id="f-numw"><span>Número que vai pagar <span class="req">*</span></span><input class="inp" id="f-num" inputmode="tel" maxlength="16" placeholder="84 123 4567"></label>'+
-      '<div class="met">'+[['mpesa','M-Pesa','Vodacom 84/85'],['emola','e-Mola','Movitel 86/87'],['cartao','Cartão','Visa · Mastercard']].map(function(m){ return '<button type="button" data-m="'+m[0]+'" class="'+(S.metodo===m[0]?'on':'')+'">'+m[1]+'<small>'+m[2]+'</small></button>'; }).join('')+'</div>':'')+
+    '<div id="f-pagw">'+pagHTML()+'</div>'+
     '<div id="f-err">'+(erro?'<div class="msg err">'+esc(erro)+'</div>':'')+'</div>'+
     '<button class="btn go" id="f-ok" type="submit">'+(L.preco?'Inscrever e pagar '+mt(L.preco):'Enviar inscrição')+'</button>'+
     '<p class="small muted" style="margin:10px 2px 0;text-align:center">Os seus dados são usados apenas pela escola para tratar da inscrição.</p></form>');
-  function verMet(){ $$('[data-m]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-m')===S.metodo); }); var w=$('#f-numw'); if(w) w.style.display=S.metodo==='cartao'?'none':''; }
-  $$('[data-m]').forEach(function(b){ b.onclick=function(){ S.metodo=b.getAttribute('data-m'); verMet(); }; }); verMet();
-  var etel=$('#f-etel')||$('#f-tel'); if(etel && $('#f-num')) etel.addEventListener('change',function(){ if(!$('#f-num').value) $('#f-num').value=etel.value; });
+  ligarPag();
+  var etel=$('#f-etel')||$('#f-tel'); if(etel) etel.addEventListener('change',function(){ var n=$('#f-num'); if(n && !n.value) n.value=etel.value; });
   ligarAlvo();
   $('#f').onsubmit=function(ev){ ev.preventDefault(); enviar(); };
 }
+// v6.6: o pagamento é desenhado à parte, porque a taxa pode mudar com o curso escolhido (cada curso pode ser pago ou gratuito)
+function pagHTML(){ var L=D.link;
+  return L.preco?'<div class="sec">Pagamento · '+mt(L.preco)+'</div>'+
+      '<label class="field" id="f-numw"><span>Número que vai pagar <span class="req">*</span></span><input class="inp" id="f-num" inputmode="tel" maxlength="16" placeholder="84 123 4567"></label>'+
+      '<div class="met">'+[['mpesa','M-Pesa','Vodacom 84/85'],['emola','e-Mola','Movitel 86/87'],['cartao','Cartão','Visa · Mastercard']].map(function(m){ return '<button type="button" data-m="'+m[0]+'" class="'+(S.metodo===m[0]?'on':'')+'">'+m[1]+'<small>'+m[2]+'</small></button>'; }).join('')+'</div>':''; }
+function ligarPag(){
+  function verMet(){ $$('[data-m]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-m')===S.metodo); }); var w=$('#f-numw'); if(w) w.style.display=S.metodo==='cartao'?'none':''; }
+  $$('[data-m]').forEach(function(b){ b.onclick=function(){ S.metodo=b.getAttribute('data-m'); verMet(); }; }); verMet(); }
+function precoDoCurso(c){ var L=D.link; if(D.preco0===undefined) D.preco0=L.preco||0;
+  var novo=(c && c.taxa!=null && !L.curso)?c.taxa:D.preco0; if(novo===L.preco) return; L.preco=novo;
+  var num=$('#f-num')?$('#f-num').value:''; var w=$('#f-pagw'); if(w){ w.innerHTML=pagHTML(); ligarPag(); if($('#f-num')) $('#f-num').value=num||(($('#f-etel')||$('#f-tel')||{}).value||''); }
+  var b=$('#f-ok'); if(b) b.textContent=L.preco?'Inscrever e pagar '+mt(L.preco):'Enviar inscrição';
+  var ch=document.querySelector('.chip2.pr'); if(ch) ch.textContent=L.preco?'Taxa de inscrição: '+mt(L.preco):'Inscrição gratuita'; }
 // v5.27: classe (ou curso) pretendida, tipo de matrícula e documentos da classe
 function nomeCl(c){ return /anos$|Berçário/.test(c)?(c==='Berçário'?'Berçário':'Sala dos '+c):c+' Classe'; }
 function alvoHTML(){
@@ -138,7 +148,7 @@ function alvoHTML(){
   var L=D.link, h='<div class="sec">Matrícula · ano lectivo '+esc(D.ano_lectivo||'')+'</div>';
   if(D.classes.length && !L.classe) h+='<label class="field"><span>Classe que vai frequentar <span class="req">*</span></span><select class="sel" id="f-cl"><option value="">— escolher —</option>'+D.classes.map(function(c){ return '<option value="'+esc(c)+'">'+esc(nomeCl(c))+'</option>'; }).join('')+'</select></label>';
   else if(L.classe) h+='<p class="small" style="margin:0 0 8px">Classe: <b>'+esc(nomeCl(L.classe))+'</b></p>';
-  if(D.cursos.length && !L.curso) h+='<label class="field"><span>Curso <span class="req">*</span></span><select class="sel" id="f-cu"><option value="">— escolher —</option>'+D.cursos.map(function(c){ return '<option value="'+c.id+'">'+esc(c.nome)+(c.grau?' · '+esc(c.grau):'')+'</option>'; }).join('')+'</select></label><label class="field">Ano do curso<select class="sel" id="f-an"><option value="1">1º ano</option></select></label>';
+  if(D.cursos.length && !L.curso) h+='<label class="field"><span>Curso <span class="req">*</span></span><select class="sel" id="f-cu"><option value="">— escolher —</option>'+D.cursos.map(function(c){ return '<option value="'+c.id+'">'+esc(c.nome)+(c.grau?' · '+esc(c.grau):'')+(c.regime==='curto'&&c.duracao_curta?' · '+esc(c.duracao_curta.texto):'')+(c.taxa!=null?(c.taxa?' · '+mt(c.taxa):' · gratuito'):'')+'</option>'; }).join('')+'</select></label><label class="field">Ano ou semestre do curso<select class="sel" id="f-an"><option value="1">1º ano</option></select></label>';
   h+='<label class="field">Tipo de matrícula<select class="sel" id="f-tipo"><option value="nova">Primeira matrícula nesta escola</option><option value="transferencia">Vem transferido de outra escola</option></select></label>'+
     '<label class="field" id="f-antw" style="display:none"><span>Escola de onde vem <span class="req">*</span></span><input class="inp" id="f-ant" maxlength="120"></label>';
   return h; }
@@ -151,7 +161,7 @@ function ligarAlvo(){
   var cl=$('#f-cl'), tp=$('#f-tipo'), cu=$('#f-cu');
   if(cl) cl.onchange=verDocs;
   if(tp) tp.onchange=function(){ $('#f-antw').style.display=tp.value==='transferencia'?'':'none'; verDocs(); };
-  if(cu) cu.onchange=function(){ var c=D.cursos.filter(function(x){ return x.id===cu.value; })[0], h=''; for(var i=1;i<=(c?c.duracao:1);i++) h+='<option value="'+i+'">'+i+'º ano</option>'; $('#f-an').innerHTML=h; verDocs(); };
+  if(cu) cu.onchange=function(){ var c=D.cursos.filter(function(x){ return x.id===cu.value; })[0], h=''; for(var i=1;i<=(c?c.duracao:1);i++) h+='<option value="'+i+'">'+(c&&c.regime==='curto'?'Curso completo'+(c.duracao_curta?' · '+c.duracao_curta.texto:''):i+'º '+(c&&c.regime==='semestral'?'semestre':'ano'))+'</option>'; $('#f-an').innerHTML=h; precoDoCurso(c); verDocs(); };
   verDocs(); }
 function lerDoc(f){ return new Promise(function(ok,falha){
   if(!/\.(pdf|jpe?g|png|webp)$/i.test(f.name)) return falha('Os documentos têm de ser PDF ou imagem.');
