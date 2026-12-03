@@ -194,3 +194,24 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .seg-lista span{font-size:13px;color:var(--muted);line-height:1.45}
 .selo-seg{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:14px;font-size:12.5px;color:var(--muted);line-height:1.4;text-align:center}
 .selo-seg svg{flex:none;color:#1f9d61}
+
+/* ---------- 6.10.0 · valores extra, outras entradas, assiduidade dos professores ---------- */
+.extra-l{display:flex;align-items:center;gap:10px;margin-top:6px;padding:6px 10px;border-radius:9px;background:color-mix(in srgb,var(--warn) 12%,transparent);font-size:12.5px}
+.extra-l span{flex:1;min-width:0}
+.sug{display:flex;flex-wrap:wrap;gap:6px}
+.sug-b{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+.sug-b:hover{border-color:var(--blue)}
+.sug-b.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg-b{display:flex;flex-wrap:wrap;gap:6px}
+.seg-b button{flex:1 1 auto;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.seg-b button:hover{border-color:var(--blue)}
+.seg-b button:disabled{opacity:.55;cursor:wait}
+.seg-b button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.seg-b button.on.ok{background:var(--ok);border-color:var(--ok)}
+.seg-b button.on.bad{background:var(--bad);border-color:var(--bad)}
+.seg-b button.on.warn{background:var(--warn);border-color:var(--warn)}
+tfoot td{border-top:2px solid var(--line);padding-top:12px}
+.frow>*{min-width:0}
+.field>.inp,.field>.sel{min-width:0;max-width:100%}
+.as-col{min-width:420px}
+@media (max-width:640px){.as-col{min-width:230px}.seg-b button{flex:1 1 40%;padding:8px 6px}}

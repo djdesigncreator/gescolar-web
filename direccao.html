@@ -182,7 +182,7 @@ try { if(window.GSOffline && GSOffline.regras) OFF = GSOffline.criar({ proxy:PRO
   naFila:function(it){ toast('Sem internet: ficou guardado neste aparelho e segue quando a rede voltar'); },
   enviado:function(it,d){ if(it.rota==='/pagar-balcao' && d && d.documento) setTimeout(function(){ toast('Recibo definitivo '+d.documento+' emitido'+(it.corpo.provisorio?' (provisório '+it.corpo.provisorio+')':'')); },900); },
   textoSemRede:'Pode consultar o que já abriu neste aparelho e registar chamadas, notas e pagamentos em numerário. Fica tudo guardado aqui e segue sozinho quando a internet voltar. Matrículas, M-Pesa, e-Mola, cartão e SMS precisam de internet.',
-  ler:{'/anual-turma':1,'/assinatura':1,'/aulas-praticas':1,'/autorizados':1,'/avaliacao-regras':1,'/chamada':1,'/chamadas-dia':1,'/cobranca':1,'/codigo-licoes':1,'/codigo-perguntas':1,'/codigo-resultados':1,'/comunicados':1,'/cursos':1,'/disciplinas':1,'/ensino-cursos':1,'/equipa':1,'/escola-dados':1,'/estudante-documentos':1,'/estudantes':1,'/estudante-ficha':1,'/exames':1,'/horarios':1,'/inscricoes-online':1,'/instruendos':1,'/links':1,'/matricula-opcoes':1,'/matriculas-config':1,'/pagamentos':1,'/painel':1,'/painel-indicadores':1,'/pauta':1,'/pautas-turma':1,'/plano':1,'/planos':1,'/presencas':1,'/professores':1,'/propinas':1,'/relatorio':1,'/saldo':1,'/sms-saldo':1,'/tecnico-percurso':1,'/tecnico-turma':1,'/teoricas':1,'/turmas':1,'/viaturas':1,'/inscricao-processo':1},
+  ler:{'/entradas':1,'/professores-assiduidade':1,'/anual-turma':1,'/assinatura':1,'/aulas-praticas':1,'/autorizados':1,'/avaliacao-regras':1,'/chamada':1,'/chamadas-dia':1,'/cobranca':1,'/codigo-licoes':1,'/codigo-perguntas':1,'/codigo-resultados':1,'/comunicados':1,'/cursos':1,'/disciplinas':1,'/ensino-cursos':1,'/equipa':1,'/escola-dados':1,'/estudante-documentos':1,'/estudantes':1,'/estudante-ficha':1,'/exames':1,'/horarios':1,'/inscricoes-online':1,'/instruendos':1,'/links':1,'/matricula-opcoes':1,'/matriculas-config':1,'/pagamentos':1,'/painel':1,'/painel-indicadores':1,'/pauta':1,'/pautas-turma':1,'/plano':1,'/planos':1,'/presencas':1,'/professores':1,'/propinas':1,'/relatorio':1,'/saldo':1,'/sms-saldo':1,'/tecnico-percurso':1,'/tecnico-turma':1,'/teoricas':1,'/turmas':1,'/viaturas':1,'/inscricao-processo':1},
   escrever:{'/chamada-guardar':GSOffline.regras.chamada('/chamada'), '/pauta-guardar':GSOffline.regras.pauta('/pauta'), '/pagar-balcao':GSOffline.regras.balcao('/propinas')} }); } catch(eOff){ OFF = null; try{ console.error('[offline]', eOff); }catch(z){} }
 try{ if(window.GSOffline) GSOffline.instalar(); }catch(eOff2){}
 function codigoCurto(n){ var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<n;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
@@ -200,8 +200,8 @@ try{ var h=(location.hash||'').slice(1); if(h) S.pag=h; }catch(e){}
 
 /* ---------- casca ---------- */
 var NAV = [['Arranque'],['painel','Painel','home'],['turmas','Turmas e salas','layers'],['disciplinas','Disciplinas','book'],['professores','Professores','board'],['estudantes','Estudantes','users'],['inscricoes','Inscrições online','link'],['matriculas','Matrículas e documentos','receipt'],
-  ['Financeiro'],['propinas','Propinas e multas','wallet'],['facturas','Facturas e recibos','receipt'],['saldo','Saldo e levantamentos','bank',0,1],
-  ['Escola'],['horarios','Horários','cal'],['presencas','Presenças e faltas','check'],['pautas','Pautas e notas','grade'],['planos','Planos de aula','plano'],['online','Aulas online','video'],['comunicados','Comunicados','mega'],['chats','Chat das turmas','chat'],
+  ['Financeiro'],['propinas','Propinas e multas','wallet'],['facturas','Facturas e recibos','receipt'],['entradas','Outras entradas','wallet'],['saldo','Saldo e levantamentos','bank',0,1],
+  ['Escola'],['horarios','Horários','cal'],['presencas','Presenças e faltas','check'],['assiduidade','Assiduidade dos professores','board'],['pautas','Pautas e notas','grade'],['planos','Planos de aula','plano'],['online','Aulas online','video'],['comunicados','Comunicados','mega'],['chats','Chat das turmas','chat'],
   ['Relatórios'],['relatorios','Relatórios','chart'],
   ['Conta'],['equipa','Equipa da escola','users',0,1],['assinatura','Assinatura do Gescolar','receipt',0,1],['sms','SMS e emails','mega',0,1]];
 function temCON(){ return ((S.escola&&S.escola.niveis)||[]).indexOf('CON')>=0; }
@@ -325,7 +325,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ if(window
 
 /* ---------- páginas ---------- */
 function pagina(){
-  var f = { painel:pPainel, turmas:pTurmas, disciplinas:pDisciplinas, professores:pProfessores, estudantes:pEstudantes, propinas:pPropinas, facturas:pFacturas, horarios:pHorarios, presencas:pPresencas, pautas:pPautas, comunicados:pComunicados, assinatura:pAssinatura, sms:pSMS, matriculas:pMatriculas, relatorios:pRelatorios, equipa:pEquipa, cursos:pCursos, instruendos:pInstruendos, teoricas:pTeoricas, codigo:pCodigo, aulas:pAulas, viaturas:pViaturas, exames:pExames, inscricoes:pInscricoes, saldo:pSaldo, chats:pChats, planos:pPlanosD, online:pOnlineD }[S.pag] || pPainel;
+  var f = { painel:pPainel, turmas:pTurmas, disciplinas:pDisciplinas, professores:pProfessores, estudantes:pEstudantes, propinas:pPropinas, facturas:pFacturas, horarios:pHorarios, presencas:pPresencas, pautas:pPautas, comunicados:pComunicados, assinatura:pAssinatura, sms:pSMS, matriculas:pMatriculas, relatorios:pRelatorios, equipa:pEquipa, cursos:pCursos, instruendos:pInstruendos, teoricas:pTeoricas, codigo:pCodigo, aulas:pAulas, viaturas:pViaturas, exames:pExames, inscricoes:pInscricoes, saldo:pSaldo, entradas:pEntradas, assiduidade:pAssiduidade, chats:pChats, planos:pPlanosD, online:pOnlineD }[S.pag] || pPainel;
   f();
 }
 
@@ -703,7 +703,7 @@ function pProfessores(){
     S.professores=d.professores; S.disciplinas=r[1].ok?r[1].disciplinas:[];
     var mapa={}; S.disciplinas.forEach(function(x){ mapa[x.id]=x; });
     var L=d.professores;
-    $('#page').innerHTML=ph('Arranque',soCON()?'Instrutores':'Professores', L.length? L.length+' professores registados.' : 'Registe os professores. Cada um recebe o link para entrar no Gescolar por SMS e por email.', (L.length?'<button class="btn" id="conv">Convidar todos</button>':'')+'<button class="btn pri" id="novo">'+ic('plus')+'Novo professor</button>')+
+    $('#page').innerHTML=ph('Arranque',soCON()?'Instrutores':'Professores', L.length? L.length+' professores registados.' : 'Registe os professores. Cada um recebe o link para entrar no Gescolar por SMS e por email.', (L.length?'<button class="btn" data-go3="assiduidade">'+ic('check')+'Assiduidade</button><button class="btn" id="conv">Convidar todos</button>':'')+'<button class="btn pri" id="novo">'+ic('plus')+'Novo professor</button>')+
       (L.length? '<section class="card"><div class="tbl-wrap"><table><thead><tr><th>Professor</th><th>Disciplinas</th><th>Contacto</th><th>Acesso</th><th></th></tr></thead><tbody>'+
         L.map(function(p){ return '<tr><td><div class="person">'+av(p.nome)+'<div><b>'+esc(p.nome)+'</b><small>'+(p.monodocencia?'Monodocência':'Desde '+(p.desde||'—'))+'</small></div></div></td><td>'+
           (p.disciplinas.map(function(id){ return mapa[id]?'<span class="tag" style="margin:2px 4px 2px 0;display:inline-block">'+esc(mapa[id].nome)+'</span>':''; }).join('')||'<span class="muted small">—</span>')+'</td><td class="small"><div class="mono">'+esc(p.telefone||'—')+'</div>'+esc(p.email||'')+'</td><td>'+(p.telefone?'<button class="btn sm" data-ac="'+p.id+'">Enviar acesso</button>':'<span class="small muted">Sem telemóvel</span>')+'</td>'+'<td class="r"><button class="btn sm" data-ed="'+p.id+'">Editar</button> <button class="btn sm danger" data-del="'+p.id+'">'+ic('trash')+'</button></td></tr>'; }).join('')+'</tbody></table></div></section>'
@@ -807,9 +807,10 @@ function pPropinas(){
        '<section class="card"><div class="tbl-wrap"><table><thead><tr><th>Estudante</th><th style="min-width:330px">Mensalidades</th><th class="r">Em dívida</th><th></th></tr></thead><tbody>'+
         L.map(function(e){ return '<tr><td><div class="person">'+av(e.nome)+'<div><b>'+esc(e.nome)+'</b><small>'+esc(tm[e.turma]?tm[e.turma].nome:'')+' · <span class="mono">'+esc(e.numero||'')+'</span></small></div></div></td>'+
           '<td><div style="display:flex;gap:3px;flex-wrap:wrap">'+e.propinas.filter(function(p){return p.tipo==='propina';}).map(function(p){ var c=p.estado==='paga'?'var(--ok)':p.estado==='atrasada'?'var(--bad)':'var(--line)', fg=p.estado==='aberta'?'var(--muted)':'#fff';
-            return '<span title="'+esc(MESES_L[p.mes]||'')+': '+(p.estado==='paga'?'paga':p.estado==='atrasada'?'em atraso · '+mt(p.total):'por vencer')+'" style="min-width:34px;text-align:center;font-size:11px;font-weight:700;padding:3px 4px;border-radius:5px;background:'+c+';color:'+fg+'">'+MESES_C[p.mes]+'</span>'; }).join('')+'</div></td>'+
+            return '<span title="'+esc(MESES_L[p.mes]||'')+': '+(p.estado==='paga'?'paga':p.estado==='atrasada'?'em atraso · '+mt(p.total):'por vencer')+'" style="min-width:34px;text-align:center;font-size:11px;font-weight:700;padding:3px 4px;border-radius:5px;background:'+c+';color:'+fg+'">'+MESES_C[p.mes]+'</span>'; }).join('')+'</div>'+
+            e.propinas.filter(function(p){ return p.tipo!=='propina' && p.estado!=='paga'; }).map(function(p){ return '<div class="extra-l"><span>'+esc(p.descricao||'Outro valor')+'</span><b class="mono">'+mt(p.total)+'</b></div>'; }).join('')+'</td>'+
           '<td class="r"><b class="num" style="color:'+(e.divida?'var(--bad)':'inherit')+'">'+(e.divida?mt(e.divida):'—')+'</b></td>'+
-          '<td class="r">'+(e.propinas.some(function(p){return p.estado!=='paga';})?'<button class="btn sm pri" data-cob="'+e.id+'">Cobrar</button>':'<span class="pill ok">Em dia</span>')+'</td></tr>'; }).join('')+
+          '<td class="r" style="white-space:nowrap"><button class="btn sm" data-ext="'+e.id+'" title="Acrescentar um valor a este estudante (repetição, exame, uniforme…)">'+ic('plus')+'Valor</button> '+(e.propinas.some(function(p){return p.estado!=='paga';})?'<button class="btn sm pri" data-cob="'+e.id+'">Cobrar</button>':'<span class="pill ok">Em dia</span>')+'</td></tr>'; }).join('')+
         '</tbody></table></div></section>'+
         '<div class="legend"><span><i style="background:var(--ok)"></i>Paga</span><span><i style="background:var(--bad)"></i>Em atraso</span><span><i style="background:var(--line)"></i>Por vencer</span></div>');
     $('#pf-t').onchange=function(){ S.filtroTurma=this.value; pPropinas(); };
@@ -817,6 +818,103 @@ function pPropinas(){
     $('#cob-sms').onclick=formCobranca;
     var bm=$('#multas'); if(bm) bm.onclick=function(){ formMultas(R); };
     $$('[data-cob]').forEach(function(b){ b.onclick=function(){ cobrar(L.filter(function(e){return e.id===b.getAttribute('data-cob');})[0]); }; });
+    $$('[data-ext]').forEach(function(b){ b.onclick=function(){ formExtra(L.filter(function(e){return e.id===b.getAttribute('data-ext');})[0], pPropinas); }; });
+  });
+}
+/* ---------- v6.10 · acrescentar um valor a um estudante, com referência ---------- */
+function formExtra(e, depois){
+  var SUG=['Repetição de módulo','Repetição de disciplina','Exame de recorrência','Exame especial','Uniforme','Material escolar','Declaração ou certificado','Cartão de estudante'];
+  var pend=(e.propinas||[]).filter(function(p){ return (p.tipo==='extra'||p.tipo==='repeticao') && p.estado!=='paga'; });
+  var d15=new Date(Date.now()+15*864e5), venc=d15.getFullYear()+'-'+String(d15.getMonth()+1).padStart(2,'0')+'-'+String(d15.getDate()).padStart(2,'0');
+  var hj=new Date(), hoje=hj.getFullYear()+'-'+String(hj.getMonth()+1).padStart(2,'0')+'-'+String(hj.getDate()).padStart(2,'0');
+  modal('<div class="modal-h"><h3>Acrescentar valor · '+esc(e.nome)+'</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b">'+
+    '<p class="small muted" style="margin:0">Use para cobrar algo fora da mensalidade. O valor aparece logo na aplicação do estudante e do encarregado, que podem pagar por M-Pesa, e-Mola ou cartão. Também pode receber aqui na escola, no botão <b>Cobrar</b>.</p>'+
+    '<label class="field">A que se refere este valor<input class="inp" id="ex-d" maxlength="120" placeholder="ex.: Repetição do módulo de Electricidade Básica"></label>'+
+    '<div class="sug">'+SUG.map(function(x){ return '<button type="button" class="sug-b" data-sug="'+esc(x)+'">'+esc(x)+'</button>'; }).join('')+'</div>'+
+    '<div class="frow"><label class="field">Valor a pagar<span class="inp-mt"><input class="inp mono" id="ex-v" type="number" inputmode="decimal" min="1" step="50" placeholder="0"><em>MT</em></span></label>'+
+    '<label class="field">Pagar até<input class="inp" id="ex-dt" type="date" min="'+hoje+'" value="'+venc+'"></label></div>'+
+    '<label class="field">Nota interna <span class="small muted" style="font-weight:400">(opcional, só a escola vê)</span><input class="inp" id="ex-n" maxlength="300" placeholder="ex.: chumbou em Novembro, autorizado pela Direcção Pedagógica"></label>'+
+    '<div id="ex-err"></div>'+
+    (pend.length? '<div><div class="small" style="font-weight:700;margin-bottom:6px">Valores acrescentados ainda por pagar</div>'+pend.map(function(p){ return '<div class="extra-l" style="margin:0 0 6px"><span>'+esc(p.descricao||'Outro valor')+'<small class="muted"> · até '+data(p.vencimento)+'</small></span><b class="mono">'+mt(p.total)+'</b><button type="button" class="btn sm" data-anx="'+p.id+'">Anular</button></div>'; }).join('')+'</div>' : '')+
+    '</div><div class="modal-f"><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="ex-ok">'+ic('plus')+'Acrescentar valor</button></div>');
+  $$('[data-sug]').forEach(function(b){ b.onclick=function(){ var i=$('#ex-d'); i.value=b.getAttribute('data-sug')+(/Repetição/.test(b.getAttribute('data-sug'))?' · ':''); i.focus(); try{ i.setSelectionRange(i.value.length,i.value.length); }catch(x){} }; });
+  $$('[data-anx]').forEach(function(b){ b.onclick=function(){ if(b.dataset.c!=='1'){ b.dataset.c='1'; b.textContent='Confirmar'; b.classList.add('sun'); return; } aGravar(b,true);
+    api('/cobranca-extra-anular',{id:b.getAttribute('data-anx')}).then(function(r){ if(!r.ok){ aGravar(b,false); $('#ex-err').innerHTML=erroCaixa(r.erro); return; } fechar(); toast('Valor anulado'); if(depois) depois(); }); }; });
+  $('#ex-ok').onclick=function(){ var btn=this; aGravar(btn,true);
+    api('/cobranca-extra',{estudante:e.id, descricao:$('#ex-d').value, valor:$('#ex-v').value, vencimento:$('#ex-dt').value, nota:$('#ex-n').value}).then(function(r){
+      if(!r.ok){ aGravar(btn,false); $('#ex-err').innerHTML=erroCaixa(r.erro); return; }
+      fechar(); toast('Valor de '+mt(r.valor)+' acrescentado a '+e.nome+'. Já pode ser pago.'); if(depois) depois(); }); };
+}
+/* ---------- v6.10 · outras entradas de dinheiro ---------- */
+function pEntradas(){
+  aCarregar();
+  api('/entradas', S.entMes?{mes:S.entMes}:{}).then(function(d){
+    if(!d.ok){ $('#page').innerHTML=erroCaixa(d.erro); return; }
+    S.entMes=d.mes; var L=d.entradas, T=d.totais, nomeMes=MESES_L[+d.mes.slice(5)]+' de '+d.mes.slice(0,4);
+    $('#page').innerHTML=ph('Financeiro','Outras entradas','Dinheiro que entra na escola e que não é mensalidade: uniformes, declarações, aluguer de sala, donativos e outros.',
+      '<input class="inp" id="en-mes" type="month" value="'+d.mes+'" max="'+d.hoje.slice(0,7)+'" style="width:auto"><button class="btn" id="en-imp">'+ic('download')+'Imprimir</button><button class="btn pri" id="en-novo">'+ic('plus')+'Registar entrada</button>')+
+      '<div class="grid g4">'+[['Hoje',mt(T.hoje)],['Em '+MESES_L[+d.mes.slice(5)],mt(T.mes)],['Entradas no mês',grp(T.quantas)],['No ano de '+d.mes.slice(0,4),mt(T.ano)]].map(function(k){ return '<div class="card kpi"><div class="l">'+k[0]+'</div><div class="v" style="font-size:22px">'+k[1]+'</div></div>'; }).join('')+'</div>'+
+      (L.length? (d.por_categoria.length>1?'<div class="sug" style="margin:0 0 14px">'+d.por_categoria.map(function(c){ return '<span class="tag">'+esc(c.categoria)+' · <b>'+mt(c.valor)+'</b></span>'; }).join('')+'</div>':'')+
+        '<section class="card"><div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Quem pagou</th><th>Forma</th><th class="r">Valor</th><th></th></tr></thead><tbody>'+
+        L.map(function(x){ return '<tr><td class="mono">'+data(x.data)+'</td><td><b>'+esc(x.descricao)+'</b>'+(x.referencia?'<br><small class="muted mono">Ref. '+esc(x.referencia)+'</small>':'')+(x.por?'<br><small class="muted">Registado por '+esc(x.por)+'</small>':'')+'</td><td><span class="tag">'+esc(x.categoria)+'</span></td><td>'+esc(x.pagador||'—')+'</td><td>'+esc(x.metodo_nome)+'</td><td class="r"><b class="num">'+mt(x.valor)+'</b></td>'+
+          '<td class="r" style="white-space:nowrap"><button class="btn sm" data-ene="'+x.id+'">Editar</button>'+(S.papel==='Direccao'?' <button class="btn sm" data-ena="'+x.id+'">Anular</button>':'')+'</td></tr>'; }).join('')+
+        '</tbody><tfoot><tr><td colspan="5" class="r"><b>Total de '+nomeMes+'</b></td><td class="r"><b class="num">'+mt(T.mes)+'</b></td><td></td></tr></tfoot></table></div></section>'
+        : vazio('wallet','Sem outras entradas em '+nomeMes,'Clique em "Registar entrada" sempre que a escola receber dinheiro que não seja mensalidade.'));
+    $('#en-mes').onchange=function(){ if(this.value){ S.entMes=this.value; pEntradas(); } };
+    $('#en-novo').onclick=function(){ formEntrada(d,null); };
+    $('#en-imp').onclick=function(){ var E=S.escola||{}; janelaImprimir('Outras entradas · '+nomeMes, '<div class="cab"><div><b style="font-size:16px">'+esc(E.nome||'')+'</b><div class="muted">Outras entradas · '+nomeMes+'</div></div></div><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Quem pagou</th><th>Forma</th><th style="text-align:right">Valor</th></tr></thead><tbody>'+L.map(function(x){ return '<tr><td>'+data(x.data)+'</td><td>'+esc(x.descricao)+'</td><td>'+esc(x.categoria)+'</td><td>'+esc(x.pagador||'—')+'</td><td>'+esc(x.metodo_nome)+'</td><td style="text-align:right">'+mt(x.valor)+'</td></tr>'; }).join('')+'</tbody></table><p style="text-align:right"><b>Total: '+mt(T.mes)+'</b></p>'); };
+    $$('[data-ene]').forEach(function(b){ b.onclick=function(){ formEntrada(d, L.filter(function(x){ return x.id===b.getAttribute('data-ene'); })[0]); }; });
+    $$('[data-ena]').forEach(function(b){ b.onclick=function(){ if(b.dataset.c!=='1'){ b.dataset.c='1'; b.textContent='Confirmar'; b.classList.add('sun'); return; } aGravar(b,true);
+      api('/entrada-anular',{id:b.getAttribute('data-ena')}).then(function(r){ if(!r.ok){ aGravar(b,false); toast(r.erro||'Não foi possível anular'); return; } toast('Entrada anulada'); pEntradas(); }); }; });
+  });
+}
+function formEntrada(d, x){
+  x=x||{}; var met=x.metodo||'numerario', cat=x.categoria||'';
+  modal('<div class="modal-h"><h3>'+(x.id?'Editar entrada':'Registar entrada')+'</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b">'+
+    '<div class="field">De que é esta entrada<div class="sug" id="en-cats">'+d.categorias.map(function(c){ return '<button type="button" class="sug-b'+(c===cat?' on':'')+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>'; }).join('')+'</div></div>'+
+    '<label class="field">Descrição<input class="inp" id="en-d" maxlength="140" placeholder="ex.: Venda de 2 uniformes · 7ª classe" value="'+esc(x.descricao||'')+'"></label>'+
+    '<div class="frow"><label class="field">Valor que entrou<span class="inp-mt"><input class="inp mono" id="en-v" type="number" inputmode="decimal" min="1" step="50" placeholder="0" value="'+(x.valor||'')+'"><em>MT</em></span></label>'+
+    '<label class="field">Data<input class="inp" id="en-dt" type="date" max="'+d.hoje+'" value="'+(x.data||d.hoje)+'"></label></div>'+
+    '<div class="field">Como foi pago<div class="seg-b" id="en-met">'+Object.keys(d.metodos).map(function(k){ return '<button type="button" class="'+(k===met?'on':'')+'" data-met="'+k+'">'+esc(d.metodos[k])+'</button>'; }).join('')+'</div></div>'+
+    '<div class="frow"><label class="field">Quem pagou <span class="small muted" style="font-weight:400">(opcional)</span><input class="inp" id="en-p" maxlength="100" placeholder="Nome da pessoa ou entidade" value="'+esc(x.pagador||'')+'"></label>'+
+    '<label class="field">Referência <span class="small muted" style="font-weight:400">(opcional)</span><input class="inp mono" id="en-r" maxlength="60" placeholder="Nº do talão ou da transacção" value="'+esc(x.referencia||'')+'"></label></div>'+
+    '<div id="en-err"></div></div><div class="modal-f"><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="en-ok">'+ic('save')+'Guardar entrada</button></div>');
+  $$('[data-cat]').forEach(function(b){ b.onclick=function(){ cat=b.getAttribute('data-cat'); $$('[data-cat]').forEach(function(k){ k.classList.toggle('on',k===b); }); var i=$('#en-d'); if(!i.value && cat!=='Outro') i.value=cat+' · '; i.focus(); }; });
+  $$('[data-met]').forEach(function(b){ b.onclick=function(){ met=b.getAttribute('data-met'); $$('[data-met]').forEach(function(k){ k.classList.toggle('on',k===b); }); }; });
+  $('#en-ok').onclick=function(){ var btn=this, dtE=$('#en-dt').value; aGravar(btn,true);
+    api('/entrada-guardar',{id:x.id||null, descricao:$('#en-d').value, categoria:cat||'Outro', valor:$('#en-v').value, data:$('#en-dt').value, metodo:met, pagador:$('#en-p').value, referencia:$('#en-r').value}).then(function(r){
+      if(!r.ok){ aGravar(btn,false); $('#en-err').innerHTML=erroCaixa(r.erro); return; } fechar(); toast(x.id?'Entrada actualizada':'Entrada registada'); if(dtE) S.entMes=dtE.slice(0,7); pEntradas(); }); };
+}
+/* ---------- v6.10 · assiduidade dos professores ---------- */
+function pAssiduidade(){
+  aCarregar();
+  api('/professores-assiduidade', S.assData?{data:S.assData}:{}).then(function(d){
+    if(!d.ok){ $('#page').innerHTML=erroCaixa(d.erro); return; }
+    S.assData=d.data; var L=d.professores, T=d.totais, EHOJE=d.data===d.hoje;
+    var DS=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'][new Date(d.data+'T12:00:00').getDay()];
+    var BT=[['presente','Presente','ok'],['faltou','Faltou','bad'],['justificada','Falta justificada','warn'],['atraso','Atraso','info']];
+    function dia(n){ var x=new Date(d.data+'T12:00:00'); x.setDate(x.getDate()+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+    $('#page').innerHTML=ph('Escola','Assiduidade dos professores','Marque quem veio e quem faltou. '+(EHOJE?'Hoje':'Dia '+data(d.data))+' · '+DS+'.',
+      '<button class="btn" id="as-ant" title="Dia anterior">‹</button><input class="inp" id="as-dt" type="date" max="'+d.hoje+'" value="'+d.data+'" style="width:auto"><button class="btn" id="as-seg" title="Dia seguinte"'+(EHOJE?' disabled':'')+'>›</button>'+
+      (T.por_marcar?'<button class="btn pri" id="as-todos">'+ic('check')+'Marcar os restantes como presentes</button>':''))+
+      '<div class="grid g4">'+[['Presentes',T.presentes,'var(--ok)'],['Faltaram',T.faltaram,T.faltaram?'var(--bad)':''],['Justificadas e atrasos',T.justificadas+T.atrasos,''],['Por marcar',T.por_marcar,T.por_marcar?'var(--warn)':'']].map(function(k){ return '<div class="card kpi"><div class="l">'+k[0]+'</div><div class="v" style="font-size:22px'+(k[2]?';color:'+k[2]:'')+'">'+k[1]+'</div></div>'; }).join('')+'</div>'+
+      (L.length? '<section class="card"><div class="tbl-wrap"><table><thead><tr><th>Professor</th><th class="as-col">'+(EHOJE?'Hoje':data(d.data))+'</th><th>Este mês</th></tr></thead><tbody>'+
+        L.map(function(p){ var m=p.mes, com=p.estado && p.estado!=='presente';
+          return '<tr data-pr="'+p.id+'"><td><div class="person">'+av(p.nome)+'<div><b>'+esc(p.nome)+'</b><small class="mono">'+esc(p.telefone||'')+'</small></div></div></td>'+
+            '<td><div class="seg-b">'+BT.map(function(b){ return '<button type="button" class="'+(p.estado===b[0]?'on '+b[2]:'')+'" data-as="'+b[0]+'">'+b[1]+'</button>'; }).join('')+'</div>'+
+            '<input class="inp as-nota" maxlength="200" placeholder="Motivo ou observação (opcional)" value="'+esc(p.nota||'')+'" style="margin-top:8px;width:100%;'+(com?'':'display:none')+'"></td>'+
+            '<td class="small">'+(m.faltou||m.justificada||m.atraso? (m.faltou?'<b style="color:var(--bad)">'+m.faltou+' falta'+(m.faltou>1?'s':'')+'</b>':'')+(m.justificada?(m.faltou?' · ':'')+m.justificada+' justif.':'')+(m.atraso?((m.faltou||m.justificada)?' · ':'')+m.atraso+' atraso'+(m.atraso>1?'s':''):'') : '<span class="muted">Sem faltas</span>')+'</td></tr>'; }).join('')+
+        '</tbody></table></div></section><p class="small muted">Clique no estado de cada professor; fica gravado na hora. Clicar outra vez no mesmo botão limpa a marcação.</p>'
+        : vazio('board','Ainda não há professores','Registe os professores em "Professores" para marcar a assiduidade.'));
+    $('#as-dt').onchange=function(){ if(this.value){ S.assData=this.value; pAssiduidade(); } };
+    $('#as-ant').onclick=function(){ S.assData=dia(-1); pAssiduidade(); };
+    $('#as-seg').onclick=function(){ S.assData=dia(1); pAssiduidade(); };
+    var bt=$('#as-todos'); if(bt) bt.onclick=function(){ aGravar(bt,true); api('/professor-assiduidade-guardar',{data:d.data, marcas:L.filter(function(p){ return !p.estado; }).map(function(p){ return {professor:p.id, estado:'presente'}; })}).then(function(r){ if(!r.ok){ aGravar(bt,false); toast(r.erro||'Não foi possível gravar'); return; } toast(r.gravadas+' professores marcados como presentes'); pAssiduidade(); }); };
+    $$('tr[data-pr]').forEach(function(tr){ var id=tr.getAttribute('data-pr'), p=L.filter(function(x){ return x.id===id; })[0], nota=$('.as-nota',tr);
+      function gravar(est, calado){ return api('/professor-assiduidade-guardar',{data:d.data, professor:id, estado:est, nota:est&&est!=='presente'?nota.value:''}).then(function(r){ if(!r.ok){ toast(r.erro||'Não foi possível gravar'); return; } if(!calado) pAssiduidade(); }); }
+      $$('[data-as]',tr).forEach(function(b){ b.onclick=function(){ var est=b.getAttribute('data-as'); if(p.estado===est) est=''; $$('[data-as]',tr).forEach(function(k){ k.disabled=true; }); gravar(est); }; });
+      nota.onchange=function(){ if(p.estado && p.estado!=='presente') gravar(p.estado,true).then(function(){ toast('Observação guardada'); }); };
+    });
   });
 }
 function formGerar(){
@@ -2433,9 +2531,10 @@ function fichaModal(id){
   api('/estudante-ficha',{id:id}).then(function(d){ var b=$('#fi-b'); if(!b) return; if(!d.ok){ b.innerHTML=erroCaixa(d.erro); return; }
     var e=d.estudante, m=d.matricula;
     b.innerHTML='<div class="person" style="gap:14px">'+av(e.nome)+'<div><b style="font-size:19px">'+esc(e.nome)+'</b><small class="mono">'+esc(e.numero)+(m.turma?' · '+esc(m.turma.nome):'')+(m.ano_lectivo?' · '+esc(m.ano_lectivo):'')+'</small></div></div>'+fichaCorpo(d,false);
-    $('#fi-f').innerHTML='<button class="btn" data-fechar>Fechar</button>'+(d.tecnico&&e.estado==='activo'?'<button class="btn" id="fi-pc">Percurso e repetições</button>':'')+'<button class="btn" id="fi-doc">Documentos</button><button class="btn pri" id="fi-imp">'+ic('download')+'Imprimir ficha</button>';
+    $('#fi-f').innerHTML='<button class="btn" data-fechar>Fechar</button>'+(d.tecnico&&e.estado==='activo'?'<button class="btn" id="fi-pc">Percurso e repetições</button>':'')+'<button class="btn" id="fi-ext">'+ic('plus')+'Acrescentar valor</button><button class="btn" id="fi-doc">Documentos</button><button class="btn pri" id="fi-imp">'+ic('download')+'Imprimir ficha</button>';
     $$('[data-fechar]',$('#fi-f')).forEach(function(k){ k.onclick=fechar; });
     $('#fi-doc').onclick=function(){ docsModal(id); };
+    $('#fi-ext').onclick=function(){ formExtra({id:id, nome:e.nome, propinas:(d.contas&&d.contas.propinas)||[]}, function(){ fichaModal(id); }); };
     var pc=$('#fi-pc'); if(pc) pc.onclick=function(){ percursoModal(id, function(){ fichaModal(id); }); };
     $('#fi-imp').onclick=function(){ var E=S.escola||{}; janelaImprimir('Ficha · '+e.nome, '<div class="cab"><div><b style="font-size:16px">'+esc(E.nome||'')+'</b><div class="muted">Ficha do estudante · emitida a '+data(new Date().toISOString())+'</div></div></div><h1>'+esc(e.nome)+' <span style="font-family:monospace;font-weight:400">'+esc(e.numero)+'</span></h1>'+fichaCorpo(d,true)); };
   });
