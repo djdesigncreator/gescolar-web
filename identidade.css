@@ -215,3 +215,18 @@ tfoot td{border-top:2px solid var(--line);padding-top:12px}
 .field>.inp,.field>.sel{min-width:0;max-width:100%}
 .as-col{min-width:420px}
 @media (max-width:640px){.as-col{min-width:230px}.seg-b button{flex:1 1 40%;padding:8px 6px}}
+
+/* ---------- 6.11.0 · taxas e multas por níveis ---------- */
+.tx-cfg{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.tx-cfg:first-of-type{border-top:0}
+.tx-cfg .seg-b button{flex:0 0 auto}
+.tx-det{grid-column:1/-1;display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:end}
+.tx-box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface2,transparent)}
+.tx-l{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;cursor:pointer}
+.tx-c{display:flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}
+.tx-c input{width:18px;height:18px}
+.nv-l{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;flex-wrap:wrap}
+.nv-l .inp{width:84px;height:38px}
+.nv-l .inp-mt{width:130px}.nv-l .inp-mt .inp{width:100%}
+.nv-n{width:22px;height:22px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-weight:800;font-size:12px;display:grid;place-items:center;flex:none}
+@media (max-width:640px){.tx-cfg{grid-template-columns:1fr}.tx-det{grid-template-columns:1fr}}

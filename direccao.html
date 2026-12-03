@@ -797,7 +797,7 @@ function pPropinas(){
     var tm={}; S.turmas.forEach(function(x){ tm[x.id]=x; });
     var L=d.estudantes, T=d.totais, R=d.regras||{};
     var semProp=L.length && L.every(function(e){ return !e.propinas.length; });
-    $('#page').innerHTML=ph('Financeiro','Propinas e multas','Vencem a '+(R.dia_limite||10)+' de cada mês · '+textoMulta(R)+'.',
+    $('#page').innerHTML=ph('Financeiro','Propinas e multas','Pagam-se do dia '+(R.dia_inicio||1)+' ao dia '+(R.dia_limite||10)+' de cada mês · '+textoMulta(R)+'.',
       '<select class="sel" id="pf-t"><option value="">Todas as turmas</option>'+S.turmas.map(function(x){ return '<option value="'+x.id+'"'+(x.id===S.filtroTurma?' selected':'')+'>'+esc(x.nome)+'</option>'; }).join('')+'</select>'+
       (S.papel==='Direccao'?'<button class="btn" id="multas">Regras de multa</button>':'')+'<button class="btn" id="cob-sms">'+ic('mega')+'Avisos de cobrança</button><button class="btn pri" id="gerar">'+ic('plus')+'Gerar mensalidades</button>')+
       avisoPaySuite()+'<div class="grid g4">'+[['Cobrado',mt(T.cobrado)],['Em dívida',mt(T.divida)],['Das quais multas',mt(T.multas)],['Estudantes em atraso',grp(T.atraso)]].map(function(k){ return '<div class="card kpi"><div class="l">'+k[0]+'</div><div class="v" style="font-size:22px">'+k[1]+'</div></div>'; }).join('')+'</div>'+
@@ -820,6 +820,23 @@ function pPropinas(){
     $$('[data-cob]').forEach(function(b){ b.onclick=function(){ cobrar(L.filter(function(e){return e.id===b.getAttribute('data-cob');})[0]); }; });
     $$('[data-ext]').forEach(function(b){ b.onclick=function(){ formExtra(L.filter(function(e){return e.id===b.getAttribute('data-ext');})[0], pPropinas); }; });
   });
+}
+/* ---------- v6.11 · taxas de inscrição e de matrícula (configuração da escola) ---------- */
+function taxasCard(c){ var T=c.taxas=c.taxas||{inscricao:{},matricula:{}};
+  function um(k,nome,expl){ var t=T[k]||{};
+    return '<div class="tx-cfg" data-tx="'+k+'"><div><b>'+nome+'</b><div class="small muted">'+expl+'</div></div>'+
+      '<div class="seg-b"><button type="button" data-txa="0" class="'+(t.activa?'':'on')+'">Não cobra</button><button type="button" data-txa="1" class="'+(t.activa?'on ok':'')+'">Cobra</button></div>'+
+      '<div class="tx-det" style="'+(t.activa?'':'display:none')+'"><label class="field">Valor<span class="inp-mt"><input class="inp mono tx-v" type="number" min="1" step="50" placeholder="0" value="'+(t.valor||'')+'"><em>MT</em></span></label>'+
+      '<div class="field">Para concluir a matrícula<div class="seg-b"><button type="button" data-txo="1" class="'+(t.obrigatoria?'on':'')+'">Pagamento obrigatório</button><button type="button" data-txo="0" class="'+(t.obrigatoria?'':'on')+'">Pode pagar depois</button></div></div></div></div>'; }
+  return '<section class="card card-b" style="margin-bottom:16px"><div class="eyebrow" style="margin-bottom:10px">Taxas de inscrição e de matrícula</div>'+
+    um('inscricao','Taxa de inscrição','Paga por quem entra de novo na escola. Não se cobra nas renovações.')+um('matricula','Taxa de matrícula','Paga em cada ano lectivo, por estudantes novos e nas renovações.')+
+    (S.papel==='Direccao'?'<div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn pri" id="tx-ok">'+ic('save')+'Guardar taxas</button><span class="small muted">Valem na matrícula feita na escola e na inscrição online.</span></div>':'<p class="small muted" style="margin:10px 0 0">Só a Direcção pode alterar as taxas.</p>')+'<div id="tx-err"></div></section>'; }
+function ligarTaxas(c){ var T=c.taxas;
+  $$('[data-tx]').forEach(function(box){ var k=box.getAttribute('data-tx'), t=T[k]=T[k]||{};
+    $$('[data-txa]',box).forEach(function(b){ b.onclick=function(){ t.activa=b.getAttribute('data-txa')==='1'; $$('[data-txa]',box).forEach(function(x){ x.className=(x===b?(t.activa?'on ok':'on'):''); }); $('.tx-det',box).style.display=t.activa?'':'none'; if(t.activa) $('.tx-v',box).focus(); }; });
+    $$('[data-txo]',box).forEach(function(b){ b.onclick=function(){ t.obrigatoria=b.getAttribute('data-txo')==='1'; $$('[data-txo]',box).forEach(function(x){ x.classList.toggle('on',x===b); }); }; });
+    $('.tx-v',box).oninput=function(){ t.valor=this.value; }; });
+  var ok=$('#tx-ok'); if(ok) ok.onclick=function(){ aGravar(ok,true); api('/taxas-guardar',{taxas:T}).then(function(r){ aGravar(ok,false); if(!r.ok){ $('#tx-err').innerHTML=erroCaixa(r.erro); return; } $('#tx-err').innerHTML=''; c.taxas=r.taxas; toast('Taxas guardadas'); }); };
 }
 /* ---------- v6.10 · acrescentar um valor a um estudante, com referência ---------- */
 function formExtra(e, depois){
@@ -931,24 +948,35 @@ function formGerar(){
 function voltarCobranca(){ if(S.pag==='instruendos') pInstruendos(); else pPropinas(); }
 // v6.6 · regras de multa: percentagem da mensalidade ou valor fixo; por cada mês de atraso ou uma só vez
 function textoMulta(R){ R=R||{}; var mes=R.multa_modo!=='unica';
+  if(R.multa_tipo==='nenhuma') return 'sem multa';
+  if(R.multa_tipo==='niveis'){ var N=R.multa_niveis||[]; return N.length? 'multa por níveis: '+N.map(function(n){ return mt(n.valor)+' após '+n.dias+' dia'+(n.dias>1?'s':''); }).join(' · ') : 'sem multa'; }
   if(R.multa_tipo==='fixo') return R.multa_valor? 'multa de '+mt(R.multa_valor)+(mes?' por cada mês de atraso':', uma só vez')+(mes&&R.multa_valor_max?', até '+mt(R.multa_valor_max):'') : 'sem multa';
   return R.multa? 'multa de '+R.multa+'%'+(mes?' por mês de atraso':', uma só vez')+(mes&&R.multa_max?', com tecto de '+R.multa_max+'%':'') : 'sem multa'; }
 function formMultas(R){
-  R=R||{}; var tipo=R.multa_tipo==='fixo'?'fixo':'percent';
+  R=R||{}; var tipo=['fixo','niveis','nenhuma'].indexOf(R.multa_tipo)>=0?R.multa_tipo:'percent', NV=(R.multa_niveis||[]).slice(0,5); while(NV.length<5) NV.push({dias:'',valor:''});
   modal('<div class="modal-h"><h3>Regras de multa</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b">'+
-    '<label class="field">Dia limite de pagamento em cada mês<input class="inp" id="mu-dia" type="number" min="1" max="28" value="'+(R.dia_limite||10)+'"><span class="small muted" style="font-weight:400">Vale para as mensalidades que gerar a partir de agora. As que já existem mantêm a data de vencimento.</span></label>'+
-    '<label class="field">Como se calcula a multa<select class="sel" id="mu-tipo"><option value="percent"'+(tipo==='percent'?' selected':'')+'>Percentagem da mensalidade</option><option value="fixo"'+(tipo==='fixo'?' selected':'')+'>Valor fixo em meticais</option></select></label>'+
+    '<div class="frow"><label class="field">A cobrança começa no dia<input class="inp" id="mu-ini" type="number" min="1" max="28" value="'+(R.dia_inicio||1)+'"></label><label class="field">Prazo normal até ao dia<input class="inp" id="mu-dia" type="number" min="1" max="28" value="'+(R.dia_limite||10)+'"></label></div>'+
+    '<span class="small muted" style="margin-top:-8px">O prazo vale para as mensalidades que gerar a partir de agora. As que já existem mantêm a data de vencimento.</span>'+
+    '<div class="field">Multa por atraso<div class="seg-b" id="mu-tb">'+[['nenhuma','Sem multa'],['niveis','Por níveis de dias'],['percent','Percentagem'],['fixo','Valor fixo']].map(function(k){ return '<button type="button" data-mt="'+k[0]+'" class="'+(k[0]===tipo?'on':'')+'">'+k[1]+'</button>'; }).join('')+'</div>'+
+    '<select class="sel" id="mu-tipo" style="display:none"><option value="percent"'+(tipo==='percent'?' selected':'')+'>p</option><option value="fixo"'+(tipo==='fixo'?' selected':'')+'>f</option><option value="niveis"'+(tipo==='niveis'?' selected':'')+'>n</option><option value="nenhuma"'+(tipo==='nenhuma'?' selected':'')+'>0</option></select></div>'+
+    '<div id="mu-nw"><div class="small muted" style="margin-bottom:8px">Até 5 níveis. Preencha só os que quiser. Os dias contam a partir do fim do prazo normal.</div>'+NV.map(function(n,i){ return '<div class="nv-l"><span class="nv-n">'+(i+1)+'</span><span>Após</span><input class="inp mono mu-nd" type="number" min="1" max="365" placeholder="—" value="'+(n.dias||'')+'"><span>dias de atraso, multa de</span><span class="inp-mt"><input class="inp mono mu-nv" type="number" min="1" step="10" placeholder="0" value="'+(n.valor||'')+'"><em>MT</em></span></div>'; }).join('')+'</div>'+
     '<div class="frow" id="mu-pw"><label class="field">Percentagem (%)<input class="inp" id="mu-pct" type="number" min="0" max="100" step="0.5" value="'+(R.multa==null?10:R.multa)+'"></label><label class="field">Tecto máximo (%) <span class="small muted" style="font-weight:400">0 = sem tecto</span><input class="inp" id="mu-max" type="number" min="0" max="300" step="0.5" value="'+(R.multa_max==null?25:R.multa_max)+'"></label></div>'+
     '<div class="frow" id="mu-vw"><label class="field">Valor da multa (MT)<input class="inp mono" id="mu-val" type="number" min="0" step="10" value="'+(R.multa_valor||'')+'"></label><label class="field">Tecto máximo (MT) <span class="small muted" style="font-weight:400">0 = sem tecto</span><input class="inp mono" id="mu-vmax" type="number" min="0" step="10" value="'+(R.multa_valor_max||'')+'"></label></div>'+
-    '<label class="field">Quantas vezes se aplica<select class="sel" id="mu-modo"><option value="mes"'+(R.multa_modo!=='unica'?' selected':'')+'>Por cada mês de atraso (vai somando)</option><option value="unica"'+(R.multa_modo==='unica'?' selected':'')+'>Uma só vez, por mais meses que passem</option></select></label>'+
+    '<label class="field" id="mu-mw">Quantas vezes se aplica<select class="sel" id="mu-modo"><option value="mes"'+(R.multa_modo!=='unica'?' selected':'')+'>Por cada mês de atraso (vai somando)</option><option value="unica"'+(R.multa_modo==='unica'?' selected':'')+'>Uma só vez, por mais meses que passem</option></select></label>'+
     '<p class="small" id="mu-ex" style="margin:0;background:var(--surface2);border-radius:10px;padding:10px 12px"></p>'+
     '<div id="mu-err"></div></div><div class="modal-f"><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="mu-ok">'+ic('save')+'Guardar</button></div>');
-  function ver(){ var f=$('#mu-tipo').value==='fixo'; $('#mu-pw').style.display=f?'none':''; $('#mu-vw').style.display=f?'':'none';
+  function niveisLidos(){ var d=$$('.mu-nd'), v=$$('.mu-nv'), o=[]; d.forEach(function(x,i){ if(x.value!==''||v[i].value!=='') o.push({dias:x.value, valor:v[i].value}); }); return o; }
+  $$('[data-mt]').forEach(function(b){ b.onclick=function(){ $('#mu-tipo').value=b.getAttribute('data-mt'); $$('[data-mt]').forEach(function(k){ k.classList.toggle('on',k===b); }); ver(); }; });
+  $$('.mu-nd,.mu-nv').forEach(function(i){ i.oninput=function(){ ver(); }; });
+  function ver(){ var tp=$('#mu-tipo').value, f=tp==='fixo'; $('#mu-pw').style.display=tp==='percent'?'':'none'; $('#mu-vw').style.display=f?'':'none'; $('#mu-nw').style.display=tp==='niveis'?'':'none'; $('#mu-mw').style.display=(tp==='percent'||f)?'':'none';
+    if(tp==='nenhuma'){ $('#mu-ex').innerHTML='A escola não aplica multas. Quem pagar depois do prazo paga só a mensalidade.'; return; }
+    if(tp==='niveis'){ var N=niveisLidos().filter(function(n){ return +n.dias>0 && +n.valor>0; }).sort(function(a,c){ return a.dias-c.dias; });
+      $('#mu-ex').innerHTML=N.length? 'Com prazo até ao dia '+($('#mu-dia').value||10)+': '+N.map(function(n){ return 'a partir de <b>'+n.dias+' dia'+(+n.dias>1?'s':'')+'</b> de atraso a multa é de <b>'+mt(+n.valor)+'</b>'; }).join('; ')+'. Vale sempre o nível mais alto já atingido (os valores não se somam).' : 'Preencha pelo menos um nível.'; return; }
     var mes=$('#mu-modo').value==='mes', b=1500, m=function(n){ var v=n*(mes?1:1); if(!mes) n=1; if(f){ var x=(+$('#mu-val').value||0)*n, t=+$('#mu-vmax').value||0; return Math.round(t>0?Math.min(x,t):x); } var pc=(+$('#mu-pct').value||0)*n, tp=+$('#mu-max').value||0; return Math.round(b*(tp>0?Math.min(pc,tp):pc)/100); };
     $('#mu-ex').innerHTML='Exemplo com uma mensalidade de '+mt(b)+': com 1 mês de atraso paga <b>'+mt(b+m(1))+'</b>; com 3 meses de atraso paga <b>'+mt(b+m(3))+'</b>. As multas aplicam-se às mensalidades ainda por pagar; as já pagas não mudam.'; }
   ['mu-tipo','mu-modo','mu-pct','mu-max','mu-val','mu-vmax'].forEach(function(i){ $('#'+i).oninput=ver; $('#'+i).onchange=ver; }); ver();
   $('#mu-ok').onclick=function(){ var btn=this; aGravar(btn,true);
-    api('/multas-regras-guardar',{dia_limite:$('#mu-dia').value, tipo:$('#mu-tipo').value, modo:$('#mu-modo').value, percent:$('#mu-pct').value, percent_max:$('#mu-max').value, valor:$('#mu-val').value, valor_max:$('#mu-vmax').value})
+    api('/multas-regras-guardar',{dia_inicio:$('#mu-ini').value, niveis:niveisLidos(), dia_limite:$('#mu-dia').value, tipo:$('#mu-tipo').value, modo:$('#mu-modo').value, percent:$('#mu-pct').value, percent_max:$('#mu-max').value, valor:$('#mu-val').value, valor_max:$('#mu-vmax').value})
       .then(function(r){ if(!r.ok){ aGravar(btn,false); $('#mu-err').innerHTML=erroCaixa(r.erro); return; } if(S.escola) S.escola.regras=r.regras; fechar(); toast('Regras de multa guardadas'); pPropinas(); }); };
 }
 function cobrar(e){
@@ -2477,7 +2505,7 @@ function formMatricula(pre){
     '<p class="small muted" style="margin:0">Se o telemóvel já pertencer a um encarregado da escola, o estudante fica ligado a ele (irmãos na mesma família).</p></div>'+
     '<div class="frow"><label class="field"><span id="m-tel-l">Telemóvel do estudante (opcional)</span><input class="inp mono" id="m-tel-est" inputmode="numeric" placeholder="84 000 0000"></label><label class="field">Notas de saúde (opcional)<input class="inp" id="m-saude" placeholder="Alergias ou cuidados especiais"></label></div>'+
     '<div class="eyebrow" style="margin-top:4px">Documentos entregues</div><div id="m-docs"><div class="small muted">A carregar…</div></div>'+
-    '<div id="m-err"></div></div><div class="modal-f"><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="m-ok">'+ic('save')+'Matricular</button></div>');
+    '<div id="m-tx"></div><div id="m-err"></div></div><div class="modal-f"><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="m-ok">'+ic('save')+'Matricular</button></div>');
   var DOCS=[];
   function verAnt(){ $('#m-antw').style.display=$('#m-tipo').value==='transferencia'?'':'none'; }
   var alvo=montarAlvo(pre, carregarOpcoes);
@@ -2487,13 +2515,16 @@ function formMatricula(pre){
     api('/matricula-opcoes',a).then(function(r){ if(!r.ok){ $('#m-docs').innerHTML=erroCaixa(r.erro); return; }
       var sel=$('#m-turma'), pt=pre.turma||sel.value; sel.innerHTML='<option value="">Automática · a primeira com vaga'+(r.turmas_auto?' (cria a seguinte se estiverem cheias)':'')+'</option>'+r.turmas.map(function(t){ return '<option value="'+t.id+'"'+(t.id===pt?' selected':'')+'>'+esc(t.nome)+' · '+(t.vagas?t.vagas+' vaga(s)':'cheia')+' ('+t.estudantes+'/'+t.capacidade+')</option>'; }).join('');
       $('#m-th').textContent='Ano lectivo '+r.ano+(r.abertas?'':' · as matrículas estão fechadas')+'. Máximo '+r.turma_max+' alunos por turma.';
+      var TX=r.taxas||[], ja={}; $$('.m-txr').forEach(function(k){ ja[k.value]=k.checked; });
+      $('#m-tx').innerHTML=TX.length?'<div class="tx-box"><div class="small" style="font-weight:700;margin-bottom:8px">Taxas desta matrícula</div>'+TX.map(function(t){ return '<label class="tx-l"><span><b>'+(t.k==='inscricao'?'Taxa de inscrição':'Taxa de matrícula')+'</b> · <span class="mono">'+mt(t.valor)+'</span>'+(t.obrigatoria?' <span class="pill warn">obrigatória</span>':' <span class="pill muted">pode pagar depois</span>')+'</span><span class="tx-c"><input type="checkbox" class="m-txr" value="'+t.k+'"'+(ja[t.k]?' checked':'')+'> Recebi agora</span></label>'; }).join('')+
+        '<p class="small muted" style="margin:8px 0 0">As que marcar ficam pagas com recibo. As outras ficam na conta do estudante, para pagar na escola ou na aplicação.</p></div>':'';
       DOCS=r.documentos; $('#m-docs').innerHTML=htmlDocs(DOCS,{},'md'); ligarDocs('md'); }); }
   $('#m-tipo').onchange=function(){ verAnt(); carregarOpcoes(); }; verAnt(); carregarOpcoes();
   function enviar(btn, forcar){ var a=alvo();
     recolherDocs(DOCS,'md').then(function(docs){
-      return api('/matricular',Object.assign(a,{ numero:$('#m-num').value, nome:$('#m-nome').value, turma:$('#m-turma').value, tipo:$('#m-tipo').value, escola_anterior:$('#m-ant').value, sexo:$('#m-sexo').value, nascimento:$('#m-nasc').value, enc_nome:$('#m-enc').value, enc_telefone:$('#m-tel').value, enc_parentesco:$('#m-par').value, enc_email:$('#m-email').value, saude:$('#m-saude').value, telefone:$('#m-tel-est').value, docs:docs, forcar:!!forcar }));
+      return api('/matricular',Object.assign(a,{ numero:$('#m-num').value, nome:$('#m-nome').value, turma:$('#m-turma').value, tipo:$('#m-tipo').value, escola_anterior:$('#m-ant').value, sexo:$('#m-sexo').value, nascimento:$('#m-nasc').value, enc_nome:$('#m-enc').value, enc_telefone:$('#m-tel').value, enc_parentesco:$('#m-par').value, enc_email:$('#m-email').value, saude:$('#m-saude').value, telefone:$('#m-tel-est').value, docs:docs, forcar:!!forcar, taxas_recebidas:$$('.m-txr').filter(function(k){ return k.checked; }).map(function(k){ return k.value; }) }));
     }).then(function(r){
-      if(r.ok){ fechar(); toast('Matriculado · Nº '+r.numero+' · '+r.turma.nome+(r.turma_criada?' (turma nova)':'')+(r.docs_completos?'':' · documentos em falta')); S.filtroTurma=''; pEstudantes(); return; }
+      if(r.ok){ fechar(); toast('Matriculado · Nº '+r.numero+' · '+r.turma.nome+(r.turma_criada?' (turma nova)':'')+(r.docs_completos?'':' · documentos em falta')+(r.recibo?' · recibo '+r.recibo:'')); S.filtroTurma=''; pEstudantes(); return; }
       if(r.pode_forcar && confirm(r.erro+'\n\nQuer continuar mesmo assim?')) return enviar(btn,true);
       aGravar(btn,false); $('#m-err').innerHTML=erroCaixa(r.erro);
     },function(m){ aGravar(btn,false); $('#m-err').innerHTML=erroCaixa(typeof m==='string'?m:'Não foi possível ler os documentos.'); }); }
@@ -2615,6 +2646,7 @@ function pMatriculas(){
           '<label class="small" style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:600;margin:6px 0"><input type="checkbox" id="mc-auto"'+(c.turmas_auto?' checked':'')+'> Criar a turma seguinte automaticamente quando a anterior encher (Turma 1, Turma 2, Turma 3…) e avisar a Direcção por email</label>'+
           '<label class="field" style="max-width:420px">Avisar a Direcção por email e SMS quando faltarem estas vagas para encher as turmas de uma classe ou de um curso <span class="small muted" style="font-weight:400">(0 = não avisar)</span><input class="inp" id="mc-av" type="number" min="0" max="50" value="'+(c.aviso_vagas==null?5:c.aviso_vagas)+'"></label>'+
           '<p class="small muted" style="margin:4px 0 0">O ano lectivo da escola (para pautas e propinas) é '+esc(d.ano_escola||'—')+'. As matrículas podem abrir antes, para o ano seguinte.</p></section>'+
+        taxasCard(c)+
         '<section class="card card-b" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div class="eyebrow">Documentos exigidos</div><select class="sel" id="mc-dk" style="max-width:320px">'+chaves.map(function(k){ return '<option value="'+esc(k[0])+'"'+(k[0]===S.DK?' selected':'')+'>'+esc(k[1])+'</option>'; }).join('')+'</select></div>'+
           '<div id="mc-docs" style="display:flex;flex-direction:column;gap:6px">'+L.map(function(x,i){ return '<div style="display:flex;gap:8px;align-items:center"><input class="inp" data-dn="'+i+'" value="'+esc(x.nome)+'" style="flex:1"><label class="small" style="display:flex;gap:6px;align-items:center;white-space:nowrap;font-weight:600"><input type="checkbox" data-do="'+i+'"'+(x.obrigatorio?' checked':'')+'> Obrigatório</label><button class="btn sm danger" data-dx="'+i+'">'+ic('trash')+'</button></div>'; }).join('')+'</div>'+
           '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="mc-dadd">'+ic('plus')+'Documento</button>'+(niv.some(function(n){ return GERAL[n]; })?'<button class="btn sm ghost" id="mc-dcl">Regra só para uma classe</button>':'')+'<button class="btn sm ghost" id="mc-dpad">Repor os documentos padrão</button></div></section>'+
@@ -2627,7 +2659,7 @@ function pMatriculas(){
       $('#mc-dpad').onclick=function(){ if(!confirm('Repor a lista padrão em todos os níveis?')) return; docs=JSON.parse(JSON.stringify(d.padrao)); desenhar(); };
       var dcl=$('#mc-dcl'); if(dcl) dcl.onclick=function(){ var n=niv.filter(function(x){ return GERAL[x]; })[0], cl=prompt('Para que classe? Escreva por exemplo '+(n==='SEC'?'11ª':'4ª')); if(!cl) return; cl=cl.trim().replace(/^(\d+)a?$/,'$1ª');
         var nv=niv.filter(function(x){ return EST&&EST.classes[x]&&EST.classes[x].indexOf(cl)>=0; })[0]; if(!nv){ toast('Classe não encontrada'); return; } lerL(); var k=nv+':'+cl; if(!docs[k]) docs[k]=JSON.parse(JSON.stringify(docs[nv]||[])); if(!chaves.some(function(x){ return x[0]===k; })) chaves.push([k, NIVEL[nv]+' · '+cl+' classe']); S.DK=k; desenhar(); };
-      $('#mc-ok').onclick=function(){ var btn=this; lerL(); aGravar(btn,true); api('/matriculas-config-guardar',{ano:$('#mc-ano').value, turma_max:$('#mc-max').value, abertas:$('#mc-ab').checked, turmas_auto:$('#mc-auto').checked, aviso_vagas:$('#mc-av').value, docs:docs}).then(function(x){ aGravar(btn,false); if(!x.ok){ $('#mc-err').innerHTML=erroCaixa(x.erro); return; } $('#mc-err').innerHTML=''; toast('Configuração guardada'); c.ano=$('#mc-ano').value; }); };
+      ligarTaxas(c); $('#mc-ok').onclick=function(){ var btn=this; lerL(); aGravar(btn,true); api('/matriculas-config-guardar',{ano:$('#mc-ano').value, turma_max:$('#mc-max').value, abertas:$('#mc-ab').checked, turmas_auto:$('#mc-auto').checked, aviso_vagas:$('#mc-av').value, docs:docs}).then(function(x){ aGravar(btn,false); if(!x.ok){ $('#mc-err').innerHTML=erroCaixa(x.erro); return; } $('#mc-err').innerHTML=''; toast('Configuração guardada'); c.ano=$('#mc-ano').value; }); };
       $('#mc-ren').onclick=function(){ renovarModal(c.ano); };
     }
     desenhar();

@@ -130,15 +130,33 @@ function formulario(erro){
   $('#f').onsubmit=function(ev){ ev.preventDefault(); enviar(); };
 }
 // v6.6: o pagamento é desenhado à parte, porque a taxa pode mudar com o curso escolhido (cada curso pode ser pago ou gratuito)
-function pagHTML(){ var L=D.link;
+// v6.11 · taxas de inscrição e de matrícula definidas pela escola
+function txCalc(c){ var L=D.link, T=D.taxas||{}, I=T.inscricao||{}, M=T.matricula||{};
+  D.tx=!!(I.activa||M.activa); if(!D.tx) return;
+  D.txI=I.activa?((c && c.taxa!=null && !L.curso)?c.taxa:I.valor):0; D.txM=M.activa?M.valor:0;
+  D.txObr=(I.activa&&I.obrigatoria&&D.txI>0)||(M.activa&&M.obrigatoria);
+  if(D.txObr && S.metodo==='depois') S.metodo='mpesa';
+  if(!D.txObr && !D.pag_online) S.metodo='depois';
+  L.preco=(S.metodo==='depois')?0:(D.txI+D.txM); }
+function txHTML(){ var T=D.taxas, mets=[['mpesa','M-Pesa','Vodacom 84/85'],['emola','e-Mola','Movitel 86/87'],['cartao','Cartão','Visa · Mastercard']];
+  if(!D.pag_online) mets=[]; if(!D.txObr) mets.push(['depois','Pagar depois','Na secretaria da escola']);
+  var lin=function(n,v,o){ return v>0?'<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span>'+n+(o?' <small style="color:var(--muted)">· obrigatória</small>':'')+'</span><b>'+mt(v)+'</b></div>':''; };
+  if(D.txI+D.txM<=0) return '';
+  return '<div class="sec">Taxas</div><div style="margin-bottom:12px">'+lin('Taxa de inscrição',D.txI,T.inscricao.obrigatoria)+lin('Taxa de matrícula',D.txM,T.matricula.obrigatoria)+
+    '<div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:16px"><span><b>Total</b></span><b>'+mt(D.txI+D.txM)+'</b></div></div>'+
+    '<label class="field" id="f-numw"><span>Número que vai pagar <span class="req">*</span></span><input class="inp" id="f-num" inputmode="tel" maxlength="16" placeholder="84 123 4567"></label>'+
+    '<div class="met" style="grid-template-columns:repeat('+Math.min(mets.length,2)+',1fr)">'+mets.map(function(m){ return '<button type="button" data-m="'+m[0]+'" class="'+(S.metodo===m[0]?'on':'')+'">'+m[1]+'<small>'+m[2]+'</small></button>'; }).join('')+'</div>'+
+    (S.metodo==='depois'?'<p style="margin:0 0 12px;color:var(--muted);font-size:13.5px">A inscrição fica registada e o valor é pago na secretaria da escola.</p>':''); }
+function pagHTML(){ var L=D.link; if(D.tx) return txHTML();
   return L.preco?'<div class="sec">Pagamento · '+mt(L.preco)+'</div>'+
       '<label class="field" id="f-numw"><span>Número que vai pagar <span class="req">*</span></span><input class="inp" id="f-num" inputmode="tel" maxlength="16" placeholder="84 123 4567"></label>'+
       '<div class="met">'+[['mpesa','M-Pesa','Vodacom 84/85'],['emola','e-Mola','Movitel 86/87'],['cartao','Cartão','Visa · Mastercard']].map(function(m){ return '<button type="button" data-m="'+m[0]+'" class="'+(S.metodo===m[0]?'on':'')+'">'+m[1]+'<small>'+m[2]+'</small></button>'; }).join('')+'</div>':''; }
 function ligarPag(){
-  function verMet(){ $$('[data-m]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-m')===S.metodo); }); var w=$('#f-numw'); if(w) w.style.display=S.metodo==='cartao'?'none':''; }
-  $$('[data-m]').forEach(function(b){ b.onclick=function(){ S.metodo=b.getAttribute('data-m'); verMet(); }; }); verMet(); }
-function precoDoCurso(c){ var L=D.link; if(D.preco0===undefined) D.preco0=L.preco||0;
-  var novo=(c && c.taxa!=null && !L.curso)?c.taxa:D.preco0; if(novo===L.preco) return; L.preco=novo;
+  function verMet(){ $$('[data-m]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-m')===S.metodo); }); var w=$('#f-numw'); if(w) w.style.display=(S.metodo==='cartao'||S.metodo==='depois')?'none':''; }
+  $$('[data-m]').forEach(function(b){ b.onclick=function(){ var era=S.metodo; S.metodo=b.getAttribute('data-m'); if(D.tx && (era==='depois')!==(S.metodo==='depois')){ var cu=$('#f-cu'); precoDoCurso(cu?D.cursos.filter(function(x){ return x.id===cu.value; })[0]:null, true); return; } verMet(); }; }); verMet(); }
+function precoDoCurso(c, forcar){ var L=D.link; if(D.preco0===undefined) D.preco0=L.preco||0;
+  if(D.tx){ var antes=L.preco, ai=D.txI; txCalc(c); if(!forcar && antes===L.preco && ai===D.txI) return; }
+  else { var novo=(c && c.taxa!=null && !L.curso)?c.taxa:D.preco0; if(novo===L.preco) return; L.preco=novo; }
   var num=$('#f-num')?$('#f-num').value:''; var w=$('#f-pagw'); if(w){ w.innerHTML=pagHTML(); ligarPag(); if($('#f-num')) $('#f-num').value=num||(($('#f-etel')||$('#f-tel')||{}).value||''); }
   var b=$('#f-ok'); if(b) b.textContent=L.preco?'Inscrever e pagar '+mt(L.preco):'Enviar inscrição';
   var ch=document.querySelector('.chip2.pr'); if(ch) ch.textContent=L.preco?'Taxa de inscrição: '+mt(L.preco):'Inscrição gratuita'; }
@@ -174,7 +192,7 @@ function enviar(){
   var L=D.link, b=$('#f-ok'), resp={};
   L.campos.forEach(function(c){ if(c.tipo==='simnao'){ var x=$('input[name="'+c.id+'"]:checked'); resp[c.id]=x?x.value:''; } else { var e=$('[data-c="'+c.id+'"]'); resp[c.id]=e?e.value:''; } });
   var corpo={ escola:ESC, link:LNK, nome:$('#f-nome').value, nascimento:$('#f-nasc').value, sexo:$('#f-sexo')?$('#f-sexo').value:'', classe:$('#f-cl')?$('#f-cl').value:'', curso:$('#f-cu')?$('#f-cu').value:'', ano_curso:$('#f-an')?$('#f-an').value:'', tipo:$('#f-tipo')?$('#f-tipo').value:'nova', escola_anterior:$('#f-ant')?$('#f-ant').value:'', telefone:$('#f-tel').value, enc_nome:$('#f-enc')?$('#f-enc').value:'', enc_telefone:$('#f-etel')?$('#f-etel').value:'',
-    email:$('#f-email').value, respostas:resp, metodo:L.preco?S.metodo:'', numero:$('#f-num')?$('#f-num').value:'' };
+    email:$('#f-email').value, respostas:resp, metodo:(L.preco||(D.tx&&S.metodo==='depois'))?S.metodo:'', numero:$('#f-num')?$('#f-num').value:'' };
   b.disabled=true; b.textContent='A enviar…'; $('#f-err').innerHTML='';
   var janela=null; if(L.preco && S.metodo==='cartao'){ try{ janela=window.open('','_blank'); }catch(e){} }
   var fs=$$('.f-doc').filter(function(i){ return i.files&&i.files[0]; });
@@ -233,7 +251,7 @@ function sucesso(nome){
 if(!ESC || !LNK){ $('#root').innerHTML='<div class="wrap"><div class="bloco fechado" style="margin-top:40px"><b>Link incompleto</b>Peça à escola o link de inscrição correcto.</div></div>'; return; }
 api('/pub/link',{escola:ESC, link:LNK}).then(function(r){
   if(!r.ok){ $('#root').innerHTML='<div class="wrap"><div class="bloco fechado" style="margin-top:40px"><b>Não foi possível abrir</b>'+esc(r.erro)+'</div></div>'; return; }
-  D=r; var st=lida();
+  D=r; if(D.link) D.preco0=D.link.preco||0; txCalc(null); var st=lida();
   if(st && st.id && Date.now()-st.inicio<20*60e3) espera(st); else formulario();
 });
 })();
