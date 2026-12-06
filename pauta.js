@@ -23,6 +23,12 @@ var CSS = '' +
 '.gp th.col{cursor:pointer}' +
 '.gp th.col:hover{color:var(--blue)}' +
 '.gp th.acp{color:var(--ink)}' +
+'.gp-modo{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface2,#F5F7FB)}' +
+'.gp-modo .gp-ml{font-size:12.5px;font-weight:700;color:var(--muted);margin-right:2px}' +
+'.gp-modo button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:6px 11px;font:700 12.5px var(--f-body,inherit);cursor:pointer}' +
+'.gp-modo button:hover{border-color:var(--blue)}' +
+'.gp-modo button.on{background:var(--blue);border-color:var(--blue);color:#fff}' +
+'@media print{.gp-modo{display:none!important}}' +
 '.gp th .gp-peso{display:block;font-size:10px;letter-spacing:0;text-transform:none;color:var(--blue);font-weight:700}' +
 '.gp input{width:54px;height:34px;border:1px solid var(--line);border-radius:7px;text-align:center;font:600 14px var(--f-mono);background:var(--surface);color:var(--ink)}' +
 '.gp input:focus{outline:2px solid var(--blue);outline-offset:-1px}' +
@@ -65,6 +71,18 @@ function somaInicial(P, G){
 function repartir(cols){ var sem=cols.filter(function(c){ return !(+c.peso>0); }); if(!sem.length) return; var usado=cols.reduce(function(a,c){ return a+(+c.peso||0); },0), resto=Math.max(0,100-usado), cada=Math.floor(resto/sem.length)||0;
   sem.forEach(function(c,i){ c.peso = i===sem.length-1 ? Math.max(1,resto-cada*(sem.length-1)) : Math.max(1,cada); }); }
 function avisoPesos(cols){ var t=cols.reduce(function(a,c){ return a+(+c.peso||0); },0); return t===100 ? '' : '<div class="gp-err" style="background:var(--warn-soft,#FFF6E0);color:#8a5a00">As avaliações somam '+t+' pontos. Ajuste para que somem 100 (clique no nome da coluna para mudar quanto vale).</div>'; }
+/* v6.12.1 · cada pauta escolhe a forma de avaliar (a Direcção ou o professor), com conversão das notas já lançadas */
+function temNotasEm(G, cols){ return Object.keys(G.notas||{}).some(function(k){ var l=G.notas[k]||{}; return cols.some(function(c){ return typeof l[c.id]==='number'; }); }); }
+function converterNotas(G, cols, de, para){   // de/para: 'media' | 'valores' (0 a 20) | 'pontos' (0 até ao peso)
+  Object.keys(G.notas||{}).forEach(function(k){ var l=G.notas[k]||{}; cols.forEach(function(c){ var v=l[c.id]; if(typeof v!=='number') return; var p=+c.peso||0;
+    var v20 = de==='pontos' ? (p? v/p*20 : 0) : v, nv = para==='pontos' ? v20/20*p : v20, mx = para==='pontos' ? p : 20; l[c.id]=r1(Math.min(mx, Math.max(0, nv))); }); });
+}
+function barraModo(SOMA){
+  return '<div class="gp-modo" role="group" aria-label="Forma de avaliar esta pauta"><span class="gp-ml">Avaliar esta pauta por</span>'+
+    '<button type="button" data-modo="media" class="'+(!SOMA?'on':'')+'">Média · 0 a 20</button><button type="button" data-modo="soma" class="'+(SOMA?'on':'')+'">Percentagem · somatório</button>'+
+    (SOMA?'<span class="gp-ml" style="margin-left:10px">Lançar em</span><button type="button" data-lanc="pontos" class="'+(SOMA.lancamento!=='valores'?'on':'')+'">Pontos</button><button type="button" data-lanc="valores" class="'+(SOMA.lancamento==='valores'?'on':'')+'">0 a 20</button>':'')+'</div>';
+}
+var AVISO_CONV='Já há notas nesta pauta. Ao mudar, o Gescolar converte-as (ex.: 24 em 30 pontos = 16 valores; 16 valores numa avaliação que vale 30 = 24 pontos).\n\nContinuar?';
 function medias(cols, linha){
   var acs=[], acp=null;
   cols.forEach(function(c){ var v=linha[c.id]; if(typeof v!=='number') return; if(c.tipo==='ACP') acp=v; else acs.push(v); });
@@ -153,7 +171,16 @@ function montarSemestral(el, P, op){
   estilo(); op=op||{};
   var R=P.regras||{}, aprov=R.aprovacao||10;
   var G=JSON.parse(JSON.stringify(P.grelha||{})); G.modo='semestral'; G.notas=G.notas||{}; G.colunas=G.colunas||[]; G.obs=G.obs||{};
-  var SOMA=somaInicial(P,G); if(SOMA){ G.soma=SOMA; } var PTS=SOMA&&SOMA.lancamento==='pontos';
+  var SOMA=somaInicial(P,G); if(SOMA){ G.soma=SOMA; } var PTS=!!(SOMA&&SOMA.lancamento==='pontos');
+  function ligarModo(){ Array.prototype.forEach.call(el.querySelectorAll('[data-modo]'),function(b){ b.onclick=function(){ mudarModo(b.getAttribute('data-modo')); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-lanc]'),function(b){ b.onclick=function(){ mudarModo('soma', b.getAttribute('data-lanc')); }; }); }
+  function mudarModo(modo, lanc){
+    var de=SOMA?(PTS?'pontos':'valores'):'media', para=modo==='media'?'media':(lanc||(SOMA&&SOMA.lancamento)||'pontos'); if(de===para) return;
+    var tem=temNotasEm(G, F()); if(tem && !window.confirm(AVISO_CONV)) return;
+    if(para==='media'){ if(tem) converterNotas(G, F(), de, 'media'); G.colunas=F().map(function(c){ var x={id:c.id,tipo:'F',nome:c.nome}; return x; }); delete G.soma; SOMA=null; PTS=false; }
+    else { if(!SOMA){ G.colunas.forEach(function(c){ delete c.peso; }); repartir(G.colunas); } if(tem) converterNotas(G, F(), de, para); SOMA={lancamento:para}; G.soma=SOMA; PTS=para==='pontos'; }
+    marcarSujo(true); desenhar();
+  }
   function maxDe(c){ return (PTS && c.tipo==='F') ? (+c.peso||0) : 20; }
   function msem(n){ var m=mediasSem(G.colunas, n, R); if(SOMA){ var sm=soma(G, F(), n); m=mediasSemF(sm.mt, n, R); m.pct=sm.pct; } return m; }
   var pub=!!P.publicado, sujo=false, aGuardar=false, novas={};
@@ -166,7 +193,7 @@ function montarSemestral(el, P, op){
     el.innerHTML='<div class="gp-top"><div><h3>'+esc(P.disciplina.nome)+' · '+esc(P.turma.nome)+'</h3><div class="gp-sub">'+SEM[P.trimestre]+' · '+P.estudantes.length+' estudantes'+(P.disciplina.creditos?' · '+P.disciplina.creditos+' créditos':'')+(P.actualizado_por?' · última gravação: '+esc(P.actualizado_por):'')+'</div></div>'+
       '<div class="gp-acts">'+botaoIA(P,op)+'<button class="btn sm" type="button" data-gp="addf"'+(nF>=8?' disabled':'')+'>+ Teste/Trabalho</button>'+
       '<label class="gp-pub"><input type="checkbox" data-gp="pub"'+(pub?' checked':'')+'> Publicar aos estudantes</label><button class="btn" type="button" data-gp="print">Imprimir</button>'+
-      '<button class="btn pri" type="button" data-gp="save">Guardar'+(sujo?' *':'')+'</button></div></div>'+
+      '<button class="btn pri" type="button" data-gp="save">Guardar'+(sujo?' *':'')+'</button></div></div>'+barraModo(SOMA)+
       (erro?'<div class="gp-err">'+esc(erro)+'</div>':'')+
       (P.estudantes.length? '<div class="gp-wrap"><table class="gp"><thead><tr><th class="nm">Estudante</th>'+
         cols.map(function(c,i){ return c.tipo==='F'?'<th class="col" data-col="'+i+'" title="Clique para mudar o nome'+(SOMA?', quanto vale':'')+' ou tirar a coluna">'+esc(c.nome)+(SOMA?'<small class="gp-peso">vale '+(+c.peso||0)+'</small>':'')+'</th>':'<th class="acp">'+esc(c.nome)+'</th>'; }).join('')+
@@ -212,6 +239,7 @@ function montarSemestral(el, P, op){
         G.colunas=G.colunas.filter(function(x){ return x.id!==c.id; }); Object.keys(G.notas).forEach(function(k){ delete G.notas[k][c.id]; }); marcarSujo(true); desenhar(); return; }
       if(nome){ c.nome=nome.slice(0,16); if(SOMA){ var pz=window.prompt('Quanto vale «'+c.nome+'» no total de 100? (ex.: 30)', c.peso||''); if(pz!=null && +pz>=1 && +pz<=100) c.peso=Math.round(+pz); } marcarSujo(true); desenhar(); } }; });
     var a=el.querySelector('[data-gp=addf]'); if(a) a.onclick=function(){ var nc={id:proxId(),tipo:'F',nome:'Avaliação '+(F().length+1)}; G.colunas=F().concat([nc]); if(SOMA) repartir(G.colunas); marcarSujo(true); desenhar(); };
+    ligarModo();
     ligarAp(el, P, G, novas, marcarSujo);
     ligarIA(el, P, op, { grelha:function(){ return {modo:'semestral', colunas:todas(), notas:G.notas, obs:G.obs}; }, notas:function(id){ var l=G.notas[id]||{}; return F().some(function(c){ return typeof l[c.id]==='number'; }); },
       tem:function(id){ return !!String(G.obs[id]||'').trim(); }, aplicar:function(m){ Object.keys(m).forEach(function(id){ G.obs[id]=m[id]; novas[id]=1; }); marcarSujo(true); desenhar(); } });
@@ -365,8 +393,24 @@ function montar(el, P, op){
   (G.colunas||[]).forEach(function(c){ if(c.tipo==='ACP' && c.nome==='ACP') c.nome='AT'; });
   G.notas = G.notas || {}; G.obs = G.obs || {};
   var SOMA=somaInicial(P,G); if(SOMA){ var novaS=!(P.grelha&&P.grelha.soma); G.soma=SOMA; if(novaS||!G.colunas.length) G.colunas=[{id:'acs1',tipo:'ACS',nome:'Teste 1',peso:30},{id:'acs2',tipo:'ACS',nome:'Teste 2',peso:30},{id:'acs3',tipo:'ACS',nome:'Trabalho',peso:25},{id:'acs4',tipo:'ACS',nome:'Participação',peso:15}]; repartir(G.colunas); }
-  var PTS=SOMA&&SOMA.lancamento==='pontos';
+  var PTS=!!(SOMA&&SOMA.lancamento==='pontos');
   function maxDe(c){ return PTS ? (+c.peso||0) : 20; }
+  function ligarModo(){ Array.prototype.forEach.call(el.querySelectorAll('[data-modo]'),function(b){ b.onclick=function(){ mudarModo(b.getAttribute('data-modo')); }; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-lanc]'),function(b){ b.onclick=function(){ mudarModo('soma', b.getAttribute('data-lanc')); }; }); }
+  function mudarModo(modo, lanc){
+    var de=SOMA?(PTS?'pontos':'valores'):'media', para=modo==='media'?'media':(lanc||(SOMA&&SOMA.lancamento)||'pontos'); if(de===para) return;
+    var tem=temNotasEm(G, G.colunas); if(tem && !window.confirm(AVISO_CONV)) return;
+    if(para==='media'){
+      if(tem){ converterNotas(G, G.colunas, de, 'media'); G.colunas.forEach(function(c){ delete c.peso; }); }
+      else G.colunas=[{id:'acs1',tipo:'ACS',nome:'ACS 1'},{id:'acs2',tipo:'ACS',nome:'ACS 2'},{id:'acp',tipo:'ACP',nome:'AT'}];
+      delete G.soma; SOMA=null; PTS=false;
+    } else {
+      if(!SOMA){ if(!tem) G.colunas=[{id:'acs1',tipo:'ACS',nome:'Teste 1',peso:30},{id:'acs2',tipo:'ACS',nome:'Teste 2',peso:30},{id:'acs3',tipo:'ACS',nome:'Trabalho',peso:25},{id:'acs4',tipo:'ACS',nome:'Participação',peso:15}]; else { G.colunas.forEach(function(c){ delete c.peso; }); repartir(G.colunas); } }
+      if(tem) converterNotas(G, G.colunas, de, para);
+      SOMA={lancamento:para}; G.soma=SOMA; PTS=para==='pontos';
+    }
+    marcarSujo(true); desenhar();
+  }
   function med(n){ if(!SOMA) return medias(G.colunas, n); var sm=soma(G, G.colunas, n); return { macs:sm.pct, acp:null, mt:sm.mt, completa:sm.completa, pct:sm.pct }; }
   function negN(c,v){ return SOMA ? (PTS ? v<(+c.peso||0)/2 : v<10) : v<aprov; }
   var pub = !!P.publicado, sujo=false, aGuardar=false, novas={};
@@ -383,7 +427,7 @@ function montar(el, P, op){
       (SOMA||cols.some(function(c){ return c.tipo==='ACP'; })?'':'<button class="btn sm" type="button" data-gp="addacp">+ AT</button>')+
       '<label class="gp-pub"><input type="checkbox" data-gp="pub"'+(pub?' checked':'')+'> Publicar às famílias</label>'+
       '<button class="btn" type="button" data-gp="print">Imprimir</button>'+
-      '<button class="btn pri" type="button" data-gp="save">Guardar'+(sujo?' *':'')+'</button></div></div>'+
+      '<button class="btn pri" type="button" data-gp="save">Guardar'+(sujo?' *':'')+'</button></div></div>'+barraModo(SOMA)+
       (erro?'<div class="gp-err">'+esc(erro)+'</div>':'')+
       (P.estudantes.length ? '<div class="gp-wrap"><table class="gp"><thead><tr><th class="nm">Estudante</th>'+
         cols.map(function(c,i){ return '<th class="col'+(c.tipo==='ACP'&&!SOMA?' acp':'')+'" data-col="'+i+'" title="Clique para mudar o nome'+(SOMA?', quanto vale':'')+' ou tirar a coluna">'+esc(c.nome)+(SOMA?'<small class="gp-peso">vale '+(+c.peso||0)+'</small>':'')+'</th>'; }).join('')+
@@ -438,6 +482,7 @@ function montar(el, P, op){
     el.querySelector('[data-gp=pub]').onchange=function(){ pub=this.checked; marcarSujo(true); };
     el.querySelector('[data-gp=print]').onclick=function(){ window.print(); };
     el.querySelector('[data-gp=save]').onclick=guardar;
+    ligarModo();
     ligarAp(el, P, G, novas, marcarSujo);
     ligarIA(el, P, op, { grelha:function(){ return G; }, notas:function(id){ return Object.keys(G.notas[id]||{}).length>0; }, tem:function(id){ return !!String(G.obs[id]||'').trim(); },
       aplicar:function(m){ Object.keys(m).forEach(function(id){ G.obs[id]=m[id]; novas[id]=1; }); marcarSujo(true); desenhar(); } });
