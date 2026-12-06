@@ -230,3 +230,19 @@ tfoot td{border-top:2px solid var(--line);padding-top:12px}
 .nv-l .inp-mt{width:130px}.nv-l .inp-mt .inp{width:100%}
 .nv-n{width:22px;height:22px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-weight:800;font-size:12px;display:grid;place-items:center;flex:none}
 @media (max-width:640px){.tx-cfg{grid-template-columns:1fr}.tx-det{grid-template-columns:1fr}}
+
+/* ---------- 6.12.0 · várias escolas ---------- */
+.school-b{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.school-b:hover{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 14%,transparent)}
+.school-b em{display:block;margin-top:6px;font-style:normal;font-size:11px;font-weight:700;color:var(--blue)}
+.esc-lista{display:flex;flex-direction:column;gap:8px}
+.esc-it{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.esc-it.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,transparent)}
+.esc-it b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.esc-it small{color:var(--muted);font-size:12px}
+.esc-av{width:36px;height:36px;border-radius:10px;background:var(--blue-soft);color:var(--blue);font-weight:800;display:grid;place-items:center;flex:none}
+.aviso-p{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;background:var(--blue-soft);font-size:13.5px}
+.esc-top{color:var(--blue);font-weight:800;max-width:38vw;display:inline-block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.av-op{border:2px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:border-color .15s,background .15s}
+.av-op:hover{border-color:var(--blue)}
+.av-op.on{border-color:var(--blue);background:var(--blue-soft)}
+.av-op span{font-size:13px;color:var(--muted);line-height:1.45}

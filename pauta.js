@@ -23,6 +23,7 @@ var CSS = '' +
 '.gp th.col{cursor:pointer}' +
 '.gp th.col:hover{color:var(--blue)}' +
 '.gp th.acp{color:var(--ink)}' +
+'.gp th .gp-peso{display:block;font-size:10px;letter-spacing:0;text-transform:none;color:var(--blue);font-weight:700}' +
 '.gp input{width:54px;height:34px;border:1px solid var(--line);border-radius:7px;text-align:center;font:600 14px var(--f-mono);background:var(--surface);color:var(--ink)}' +
 '.gp input:focus{outline:2px solid var(--blue);outline-offset:-1px}' +
 '.gp input.neg{color:var(--bad)}' +
@@ -47,6 +48,23 @@ function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){retu
 function r1(n){ return Math.round(n*10)/10; }
 function fmt(n){ return n==null||isNaN(n) ? '—' : String(r1(n)).replace('.',','); }
 function ler(v){ v=String(v==null?'':v).trim().replace(',','.'); if(v==='') return null; var n=Number(v); return (isFinite(n) && n>=0 && n<=20) ? r1(n) : NaN; }
+/* v6.12 · somatório (percentagem): cada coluna vale «peso» pontos (somam 100). G.soma = {lancamento:'pontos'|'valores'} */
+function lerMax(v, max){ v=String(v==null?'':v).trim().replace(',','.'); if(v==='') return null; var n=Number(v); return (isFinite(n) && n>=0 && n<=max) ? r1(n) : NaN; }
+function soma(G, cols, linha){
+  var lanc=(G.soma&&G.soma.lancamento)==='valores'?'valores':'pontos', ob=0, av=0, tot=0;
+  cols.forEach(function(c){ var p=+c.peso||0; tot+=p; var v=linha[c.id]; if(typeof v!=='number'||p<=0) return; ob+= lanc==='valores' ? v/20*p : Math.min(v,p); av+=p; });
+  var pct=av? r1(ob/av*100) : null;
+  return { pct:pct, pontos:r1(ob), avaliado:av, total:tot, mt: pct===null?null:r1(pct/5), completa: tot>0 && av>=tot };
+}
+function somaInicial(P, G){
+  if(G.soma) return G.soma;
+  var temNotas=Object.keys(G.notas||{}).some(function(k){ return Object.keys(G.notas[k]||{}).some(function(c){ return c!=='ex'&&c!=='rc'; }); });
+  var R=P.regras||{}; if(R.modelo==='somatorio' && !temNotas) return { lancamento: R.lancamento==='valores'?'valores':'pontos' };
+  return null;
+}
+function repartir(cols){ var sem=cols.filter(function(c){ return !(+c.peso>0); }); if(!sem.length) return; var usado=cols.reduce(function(a,c){ return a+(+c.peso||0); },0), resto=Math.max(0,100-usado), cada=Math.floor(resto/sem.length)||0;
+  sem.forEach(function(c,i){ c.peso = i===sem.length-1 ? Math.max(1,resto-cada*(sem.length-1)) : Math.max(1,cada); }); }
+function avisoPesos(cols){ var t=cols.reduce(function(a,c){ return a+(+c.peso||0); },0); return t===100 ? '' : '<div class="gp-err" style="background:var(--warn-soft,#FFF6E0);color:#8a5a00">As avaliações somam '+t+' pontos. Ajuste para que somem 100 (clique no nome da coluna para mudar quanto vale).</div>'; }
 function medias(cols, linha){
   var acs=[], acp=null;
   cols.forEach(function(c){ var v=linha[c.id]; if(typeof v!=='number') return; if(c.tipo==='ACP') acp=v; else acs.push(v); });
@@ -135,6 +153,9 @@ function montarSemestral(el, P, op){
   estilo(); op=op||{};
   var R=P.regras||{}, aprov=R.aprovacao||10;
   var G=JSON.parse(JSON.stringify(P.grelha||{})); G.modo='semestral'; G.notas=G.notas||{}; G.colunas=G.colunas||[]; G.obs=G.obs||{};
+  var SOMA=somaInicial(P,G); if(SOMA){ G.soma=SOMA; } var PTS=SOMA&&SOMA.lancamento==='pontos';
+  function maxDe(c){ return (PTS && c.tipo==='F') ? (+c.peso||0) : 20; }
+  function msem(n){ var m=mediasSem(G.colunas, n, R); if(SOMA){ var sm=soma(G, F(), n); m=mediasSemF(sm.mt, n, R); m.pct=sm.pct; } return m; }
   var pub=!!P.publicado, sujo=false, aGuardar=false, novas={};
   function F(){ return G.colunas.filter(function(c){ return c.tipo==='F'; }); }
   function todas(){ return F().concat([{id:'ex',tipo:'EX',nome:'Exame'},{id:'rc',tipo:'RC',nome:'Recorrência'}]); }
@@ -148,34 +169,35 @@ function montarSemestral(el, P, op){
       '<button class="btn pri" type="button" data-gp="save">Guardar'+(sujo?' *':'')+'</button></div></div>'+
       (erro?'<div class="gp-err">'+esc(erro)+'</div>':'')+
       (P.estudantes.length? '<div class="gp-wrap"><table class="gp"><thead><tr><th class="nm">Estudante</th>'+
-        cols.map(function(c,i){ return c.tipo==='F'?'<th class="col" data-col="'+i+'" title="Clique para mudar o nome ou tirar a coluna">'+esc(c.nome)+'</th>':'<th class="acp">'+esc(c.nome)+'</th>'; }).join('')+
-        '<th>Freq.</th><th>Final</th><th>Situação</th><th style="text-align:left">Apreciação</th></tr></thead><tbody>'+
+        cols.map(function(c,i){ return c.tipo==='F'?'<th class="col" data-col="'+i+'" title="Clique para mudar o nome'+(SOMA?', quanto vale':'')+' ou tirar a coluna">'+esc(c.nome)+(SOMA?'<small class="gp-peso">vale '+(+c.peso||0)+'</small>':'')+'</th>':'<th class="acp">'+esc(c.nome)+'</th>'; }).join('')+
+        '<th>'+(SOMA?'Freq. %':'Freq.')+'</th><th>Final</th><th>Situação</th><th style="text-align:left">Apreciação</th></tr></thead><tbody>'+
         P.estudantes.map(function(e,ri){ var l=G.notas[e.id]||{};
           return '<tr data-e="'+esc(e.id)+'"><td class="nm"><b>'+esc(e.nome)+'</b><small>'+esc(e.numero)+'</small></td>'+
-            cols.map(function(c,ci){ var v=l[c.id]; return '<td><input inputmode="decimal" maxlength="4" data-r="'+ri+'" data-c="'+ci+'" value="'+(typeof v==='number'?String(v).replace('.',','):'')+'"'+(typeof v==='number'&&v<aprov?' class="neg"':'')+' aria-label="'+esc(c.nome)+' de '+esc(e.nome)+'"></td>'; }).join('')+
+            cols.map(function(c,ci){ var v=l[c.id], ng=typeof v==='number'&&(SOMA&&c.tipo==='F'?(PTS?v<(+c.peso||0)/2:v<10):v<aprov); return '<td><input inputmode="decimal" maxlength="5" data-r="'+ri+'" data-c="'+ci+'" value="'+(typeof v==='number'?String(v).replace('.',','):'')+'"'+(ng?' class="neg"':'')+' aria-label="'+esc(c.nome)+' de '+esc(e.nome)+'"></td>'; }).join('')+
             '<td class="calc" data-m="freq"></td><td class="calc mt" data-m="fin"></td><td data-m="sit"></td>'+celAp(G,e,ri,novas)+'</tr>'; }).join('')+'</tbody></table></div>'
         : '<div class="gp-err" style="background:var(--surface2,#EEF2F8);color:var(--muted)">Esta turma ainda não tem estudantes inscritos.</div>')+
       '<div class="gp-foot" data-gp="foot"></div>'+
-      '<p class="gp-hint small muted" style="margin:10px 0 0">Frequência = média dos testes e trabalhos. Com '+(R.dispensa||14)+' ou mais fica dispensado; abaixo de '+(R.admissao||10)+' fica excluído. Admitido: Final = '+(100-(R.peso_exame||50))+'% frequência + '+(R.peso_exame||50)+'% exame. A recorrência substitui o exame.</p>';
+      (SOMA?avisoPesos(F()):'')+
+      '<p class="gp-hint small muted" style="margin:10px 0 0">'+(SOMA?'Frequência = soma dos pontos dos testes e trabalhos ('+(PTS?'escreva os pontos obtidos, até ao valor de cada avaliação':'escreva a nota de 0 a 20; o Gescolar converte')+'). 50% = 10 valores. ':'Frequência = média dos testes e trabalhos. ')+'Com '+(R.dispensa||14)+' ou mais fica dispensado; abaixo de '+(R.admissao||10)+' fica excluído. Admitido: Final = '+(100-(R.peso_exame||50))+'% frequência + '+(R.peso_exame||50)+'% exame. A recorrência substitui o exame.</p>';
     P.estudantes.forEach(function(e){ linha(e.id); }); rodape(); ligar();
   }
   function linha(eid){
     var tr=el.querySelector('tr[data-e="'+String(eid).replace(/["\\]/g,'\\$&')+'"]'); if(!tr) return;
-    var m=mediasSem(G.colunas, G.notas[eid]||{}, R), s=EST_SEM[m.estado]||EST_SEM.sem;
-    tr.querySelector('[data-m=freq]').textContent=fmt(m.freq);
+    var m=msem(G.notas[eid]||{}), s=EST_SEM[m.estado]||EST_SEM.sem;
+    tr.querySelector('[data-m=freq]').textContent=SOMA ? (m.pct==null?'—':fmt(m.pct)+'% · '+fmt(m.freq)) : fmt(m.freq);
     var f=tr.querySelector('[data-m=fin]'); f.textContent=fmt(m.final); f.className='calc mt '+(m.final==null?'':(Math.round(m.final)>=aprov?'pos':'neg'));
     tr.querySelector('[data-m=sit]').innerHTML='<span class="pill '+s[1]+'">'+s[0]+'</span>';
     var exame=m.estado!=='dispensado' && m.estado!=='excluido' && m.freq!==null;
     Array.prototype.forEach.call(tr.querySelectorAll('input'),function(i){ var c=todas()[+i.getAttribute('data-c')]; if(c.tipo==='EX'||c.tipo==='RC'){ var vazio=i.value===''; i.style.opacity=(exame||!vazio)?'1':'.35'; } });
   }
   function rodape(){
-    var f=el.querySelector('[data-gp=foot]'); if(!f) return; var c={}; P.estudantes.forEach(function(e){ var m=mediasSem(G.colunas,G.notas[e.id]||{},R); c[m.estado]=(c[m.estado]||0)+1; });
+    var f=el.querySelector('[data-gp=foot]'); if(!f) return; var c={}; P.estudantes.forEach(function(e){ var m=msem(G.notas[e.id]||{}); c[m.estado]=(c[m.estado]||0)+1; });
     f.innerHTML=['dispensado','admitido','aprovado','recorrencia','reprovado','excluido'].map(function(k){ return '<span>'+EST_SEM[k][0]+': <b>'+(c[k]||0)+'</b></span>'; }).join('');
   }
   function ligar(){
     Array.prototype.forEach.call(el.querySelectorAll('input[data-r]'),function(inp){
-      inp.oninput=function(){ var ri=+inp.getAttribute('data-r'), c=todas()[+inp.getAttribute('data-c')], e=P.estudantes[ri], v=ler(inp.value);
-        inp.classList.toggle('mau', isNaN(v)); inp.classList.toggle('neg', typeof v==='number' && !isNaN(v) && v<aprov);
+      inp.oninput=function(){ var ri=+inp.getAttribute('data-r'), c=todas()[+inp.getAttribute('data-c')], e=P.estudantes[ri], v=lerMax(inp.value, maxDe(c));
+        inp.classList.toggle('mau', isNaN(v)); inp.classList.toggle('neg', typeof v==='number' && !isNaN(v) && (SOMA&&c.tipo==='F'?(PTS?v<(+c.peso||0)/2:v<10):v<aprov));
         var l=G.notas[e.id]=G.notas[e.id]||{}; if(v===null||isNaN(v)) delete l[c.id]; else l[c.id]=v; linha(e.id); rodape(); marcarSujo(true); };
       inp.onkeydown=function(ev){ var ri=+inp.getAttribute('data-r'), ci=+inp.getAttribute('data-c'), alvo=null;
         if(ev.key==='Enter'||ev.key==='ArrowDown') alvo=[ri+1,ci]; else if(ev.key==='ArrowUp') alvo=[ri-1,ci]; if(!alvo) return; ev.preventDefault();
@@ -188,15 +210,15 @@ function montarSemestral(el, P, op){
       if(nome==null) return; nome=nome.trim();
       if(nome.toUpperCase()==='APAGAR'){ if(F().length===1){ if(op.aviso) op.aviso('A pauta precisa de pelo menos um teste ou trabalho.'); return; }
         G.colunas=G.colunas.filter(function(x){ return x.id!==c.id; }); Object.keys(G.notas).forEach(function(k){ delete G.notas[k][c.id]; }); marcarSujo(true); desenhar(); return; }
-      if(nome){ c.nome=nome.slice(0,16); marcarSujo(true); desenhar(); } }; });
-    var a=el.querySelector('[data-gp=addf]'); if(a) a.onclick=function(){ G.colunas=F().concat([{id:proxId(),tipo:'F',nome:'Avaliação '+(F().length+1)}]); marcarSujo(true); desenhar(); };
+      if(nome){ c.nome=nome.slice(0,16); if(SOMA){ var pz=window.prompt('Quanto vale «'+c.nome+'» no total de 100? (ex.: 30)', c.peso||''); if(pz!=null && +pz>=1 && +pz<=100) c.peso=Math.round(+pz); } marcarSujo(true); desenhar(); } }; });
+    var a=el.querySelector('[data-gp=addf]'); if(a) a.onclick=function(){ var nc={id:proxId(),tipo:'F',nome:'Avaliação '+(F().length+1)}; G.colunas=F().concat([nc]); if(SOMA) repartir(G.colunas); marcarSujo(true); desenhar(); };
     ligarAp(el, P, G, novas, marcarSujo);
     ligarIA(el, P, op, { grelha:function(){ return {modo:'semestral', colunas:todas(), notas:G.notas, obs:G.obs}; }, notas:function(id){ var l=G.notas[id]||{}; return F().some(function(c){ return typeof l[c.id]==='number'; }); },
       tem:function(id){ return !!String(G.obs[id]||'').trim(); }, aplicar:function(m){ Object.keys(m).forEach(function(id){ G.obs[id]=m[id]; novas[id]=1; }); marcarSujo(true); desenhar(); } });
     el.querySelector('[data-gp=pub]').onchange=function(){ pub=this.checked; marcarSujo(true); };
     el.querySelector('[data-gp=print]').onclick=function(){ window.print(); };
     el.querySelector('[data-gp=save]').onclick=function(){ if(aGuardar) return;
-      if(el.querySelector('input.mau')){ desenhar('Há notas inválidas (a vermelho). As notas vão de 0 a 20.'); return; }
+      if(el.querySelector('input.mau')){ desenhar(SOMA&&PTS?'Há notas inválidas (a vermelho): cada nota vai de 0 até ao valor da avaliação.':'Há notas inválidas (a vermelho). As notas vão de 0 a 20.'); return; }
       var b=this; aGuardar=true; b.disabled=true; b.textContent='A guardar…';
       G.colunas=todas();
       op.guardar(G,pub).then(function(r){ aGuardar=false;
@@ -204,9 +226,19 @@ function montarSemestral(el, P, op){
         G=JSON.parse(JSON.stringify(r.grelha)); G.notas=G.notas||{}; G.obs=G.obs||{}; novas={}; G.colunas=(G.colunas||[]).filter(function(c){ return c.tipo==='F'; }); pub=!!r.publicado; P.publicado=pub;
         marcarSujo(false); desenhar(); if(op.aviso) op.aviso(pub?'Pauta guardada e publicada aos estudantes':'Pauta guardada (ainda não publicada)'); }); };
   }
-  G.colunas=F();
+  G.colunas=F(); if(SOMA) repartir(G.colunas);
   desenhar();
   return { sujo:function(){ return sujo; } };
+}
+/* frequência já calculada (somatório) → estado e nota final, com as mesmas regras do semestral */
+function mediasSemF(freq, n, R){
+  R=R||{}; var ap=R.aprovacao||10, disp=R.dispensa||14, adm=R.admissao||10, p=(R.peso_exame||50)/100;
+  var ex=typeof n.ex==='number'?n.ex:null, rc=typeof n.rc==='number'?n.rc:null, o={freq:freq, exame:ex, recorrencia:rc, final:null, estado:'sem'};
+  if(freq===null) return o;
+  if(Math.round(freq)>=disp){ o.estado='dispensado'; o.final=freq; }
+  else if(Math.round(freq)<adm){ o.estado='excluido'; o.final=freq; }
+  else { var e=rc!==null?rc:ex; if(e===null) o.estado='admitido'; else { o.final=r1(freq*(1-p)+e*p); o.estado=Math.round(o.final)>=ap?'aprovado':(rc!==null?'reprovado':'recorrencia'); } }
+  return o;
 }
 
 /* Ensino técnico-profissional (v5.29): avaliação por competências — modelo do QNQP / ANEP
@@ -332,55 +364,62 @@ function montar(el, P, op){
   var G = JSON.parse(JSON.stringify(P.grelha||{colunas:[],notas:{}}));
   (G.colunas||[]).forEach(function(c){ if(c.tipo==='ACP' && c.nome==='ACP') c.nome='AT'; });
   G.notas = G.notas || {}; G.obs = G.obs || {};
+  var SOMA=somaInicial(P,G); if(SOMA){ var novaS=!(P.grelha&&P.grelha.soma); G.soma=SOMA; if(novaS||!G.colunas.length) G.colunas=[{id:'acs1',tipo:'ACS',nome:'Teste 1',peso:30},{id:'acs2',tipo:'ACS',nome:'Teste 2',peso:30},{id:'acs3',tipo:'ACS',nome:'Trabalho',peso:25},{id:'acs4',tipo:'ACS',nome:'Participação',peso:15}]; repartir(G.colunas); }
+  var PTS=SOMA&&SOMA.lancamento==='pontos';
+  function maxDe(c){ return PTS ? (+c.peso||0) : 20; }
+  function med(n){ if(!SOMA) return medias(G.colunas, n); var sm=soma(G, G.colunas, n); return { macs:sm.pct, acp:null, mt:sm.mt, completa:sm.completa, pct:sm.pct }; }
+  function negN(c,v){ return SOMA ? (PTS ? v<(+c.peso||0)/2 : v<10) : v<aprov; }
   var pub = !!P.publicado, sujo=false, aGuardar=false, novas={};
   function marcarSujo(v){ sujo=v; var b=el.querySelector('[data-gp=save]'); if(b) b.textContent = 'Guardar'+(sujo?' *':''); if(op.sujo) op.sujo(sujo); }
   function proxId(){ var n=1; while(G.colunas.some(function(c){ return c.id==='acs'+n; })) n++; return 'acs'+n; }
-  function ordenar(){ G.colunas.sort(function(a,b){ return (a.tipo==='ACP')-(b.tipo==='ACP'); }); }
+  function ordenar(){ if(SOMA) return; G.colunas.sort(function(a,b){ return (a.tipo==='ACP')-(b.tipo==='ACP'); }); }
 
   function desenhar(erro){
     ordenar();
     var cols=G.colunas;
     el.innerHTML =
       '<div class="gp-top"><div><h3>'+esc(P.disciplina.nome)+' · '+esc(P.turma.nome)+'</h3><div class="gp-sub">'+TRI[P.trimestre]+' · '+P.estudantes.length+' estudantes'+(P.actualizado_por?' · última gravação: '+esc(P.actualizado_por):'')+'</div></div>'+
-      '<div class="gp-acts">'+botaoIA(P,op)+'<button class="btn sm" type="button" data-gp="addacs"'+(cols.length>=10?' disabled':'')+'>+ ACS</button>'+
-      (cols.some(function(c){ return c.tipo==='ACP'; })?'':'<button class="btn sm" type="button" data-gp="addacp">+ AT</button>')+
+      '<div class="gp-acts">'+botaoIA(P,op)+'<button class="btn sm" type="button" data-gp="addacs"'+(cols.length>=10?' disabled':'')+'>'+(SOMA?'+ Avaliação':'+ ACS')+'</button>'+
+      (SOMA||cols.some(function(c){ return c.tipo==='ACP'; })?'':'<button class="btn sm" type="button" data-gp="addacp">+ AT</button>')+
       '<label class="gp-pub"><input type="checkbox" data-gp="pub"'+(pub?' checked':'')+'> Publicar às famílias</label>'+
       '<button class="btn" type="button" data-gp="print">Imprimir</button>'+
       '<button class="btn pri" type="button" data-gp="save">Guardar'+(sujo?' *':'')+'</button></div></div>'+
       (erro?'<div class="gp-err">'+esc(erro)+'</div>':'')+
       (P.estudantes.length ? '<div class="gp-wrap"><table class="gp"><thead><tr><th class="nm">Estudante</th>'+
-        cols.map(function(c,i){ return '<th class="col'+(c.tipo==='ACP'?' acp':'')+'" data-col="'+i+'" title="Clique para mudar o nome ou tirar a coluna">'+esc(c.nome)+'</th>'; }).join('')+
-        '<th>MACS</th><th>MT</th><th>Situação</th><th style="text-align:left">Apreciação</th></tr></thead><tbody>'+
+        cols.map(function(c,i){ return '<th class="col'+(c.tipo==='ACP'&&!SOMA?' acp':'')+'" data-col="'+i+'" title="Clique para mudar o nome'+(SOMA?', quanto vale':'')+' ou tirar a coluna">'+esc(c.nome)+(SOMA?'<small class="gp-peso">vale '+(+c.peso||0)+'</small>':'')+'</th>'; }).join('')+
+        (SOMA?'<th>Total %</th><th>Valores</th>':'<th>MACS</th><th>MT</th>')+'<th>Situação</th><th style="text-align:left">Apreciação</th></tr></thead><tbody>'+
         P.estudantes.map(function(e,ri){ var l=G.notas[e.id]||{};
           return '<tr data-e="'+esc(e.id)+'"><td class="nm"><b>'+esc(e.nome)+'</b><small>'+esc(e.numero)+'</small></td>'+
-            cols.map(function(c,ci){ var v=l[c.id]; return '<td><input inputmode="decimal" maxlength="4" data-r="'+ri+'" data-c="'+ci+'" value="'+(typeof v==='number'?String(v).replace('.',','):'')+'"'+(typeof v==='number'&&v<aprov?' class="neg"':'')+' aria-label="'+esc(c.nome)+' de '+esc(e.nome)+'"></td>'; }).join('')+
+            cols.map(function(c,ci){ var v=l[c.id]; return '<td><input inputmode="decimal" maxlength="5" data-r="'+ri+'" data-c="'+ci+'" value="'+(typeof v==='number'?String(v).replace('.',','):'')+'"'+(typeof v==='number'&&negN(c,v)?' class="neg"':'')+' aria-label="'+esc(c.nome)+' de '+esc(e.nome)+'"></td>'; }).join('')+
             '<td class="calc" data-m="macs"></td><td class="calc mt" data-m="mt"></td><td data-m="sit"></td>'+celAp(G,e,ri,novas)+'</tr>'; }).join('')+
         '</tbody></table></div>' : '<div class="gp-err" style="background:var(--surface2,#EEF2F8);color:var(--muted)">Esta turma ainda não tem estudantes matriculados.</div>')+
       '<div class="gp-foot" data-gp="foot"></div>'+
-      '<p class="gp-hint small muted" style="margin:10px 0 0">Notas de 0 a 20 (pode usar vírgula: 12,5). Enter ou ↓ passa ao estudante seguinte. MT = (2 × MACS + AT) ÷ 3. AT = avaliação trimestral.</p>';
+      (SOMA?avisoPesos(cols):'')+
+      '<p class="gp-hint small muted" style="margin:10px 0 0">'+(SOMA ? 'Avaliação por somatório: '+(PTS?'escreva os pontos obtidos em cada avaliação, até ao valor dela':'escreva a nota de 0 a 20 em cada avaliação; o Gescolar converte para o valor dela')+'. Total = soma dos pontos (0 a 100%). Valores = Total ÷ 5 (50% = 10 valores, positiva). Enter ou ↓ passa ao estudante seguinte.'
+        : 'Notas de 0 a 20 (pode usar vírgula: 12,5). Enter ou ↓ passa ao estudante seguinte. MT = (2 × MACS + AT) ÷ 3. AT = avaliação trimestral.')+'</p>';
     P.estudantes.forEach(function(e){ linha(e.id); });
     rodape();
     ligar();
   }
   function linha(eid){
     var tr=el.querySelector('tr[data-e="'+cssId(eid)+'"]'); if(!tr) return;
-    var m=medias(G.colunas, G.notas[eid]||{});
-    tr.querySelector('[data-m=macs]').textContent=fmt(m.macs);
+    var m=med(G.notas[eid]||{});
+    tr.querySelector('[data-m=macs]').textContent=SOMA?(m.pct==null?'—':fmt(m.pct)+'%'):fmt(m.macs);
     var mt=tr.querySelector('[data-m=mt]'); mt.textContent=fmt(m.mt); mt.className='calc mt '+(m.mt==null?'':(Math.round(m.mt)>=aprov?'pos':'neg'));
     tr.querySelector('[data-m=sit]').innerHTML = m.mt==null ? '<span class="pill muted">Sem notas</span>' : !m.completa ? '<span class="pill warn">Parcial</span>' : Math.round(m.mt)>=aprov ? '<span class="pill ok">Positiva</span>' : '<span class="pill bad">Negativa</span>';
   }
   function cssId(s){ return String(s).replace(/["\\]/g,'\\$&'); }
   function rodape(){
     var f=el.querySelector('[data-gp=foot]'); if(!f) return;
-    var mts=[], com=0; P.estudantes.forEach(function(e){ var m=medias(G.colunas,G.notas[e.id]||{}); if(m.mt!=null){ mts.push(m.mt); com++; } });
+    var mts=[], com=0; P.estudantes.forEach(function(e){ var m=med(G.notas[e.id]||{}); if(m.mt!=null){ mts.push(m.mt); com++; } });
     var pos=mts.filter(function(x){ return Math.round(x)>=aprov; }).length;
-    f.innerHTML='<span>Com notas: <b>'+com+'/'+P.estudantes.length+'</b></span><span>Média da turma: <b>'+(mts.length?fmt(mts.reduce(function(a,b){return a+b;},0)/mts.length):'—')+'</b></span><span>Positivas: <b>'+pos+'</b></span><span>Negativas: <b>'+(mts.length-pos)+'</b></span>'+(mts.length?'<span>Aproveitamento: <b>'+Math.round(pos*100/mts.length)+'%</b></span>':'');
+    f.innerHTML='<span>Com notas: <b>'+com+'/'+P.estudantes.length+'</b></span><span>Média da turma: <b>'+(mts.length?(function(x){ return SOMA?fmt(x*5)+'% · '+fmt(x)+' valores':fmt(x); })(mts.reduce(function(a,b){return a+b;},0)/mts.length):'—')+'</b></span><span>Positivas: <b>'+pos+'</b></span><span>Negativas: <b>'+(mts.length-pos)+'</b></span>'+(mts.length?'<span>Aproveitamento: <b>'+Math.round(pos*100/mts.length)+'%</b></span>':'');
   }
   function ligar(){
     Array.prototype.forEach.call(el.querySelectorAll('input[data-r]'),function(inp){
       inp.oninput=function(){
-        var ri=+inp.getAttribute('data-r'), ci=+inp.getAttribute('data-c'), e=P.estudantes[ri], c=G.colunas[ci], v=ler(inp.value);
-        inp.classList.toggle('mau', isNaN(v)); inp.classList.toggle('neg', typeof v==='number' && !isNaN(v) && v<aprov);
+        var ri=+inp.getAttribute('data-r'), ci=+inp.getAttribute('data-c'), e=P.estudantes[ri], c=G.colunas[ci], v=lerMax(inp.value, maxDe(c));
+        inp.classList.toggle('mau', isNaN(v)); inp.classList.toggle('neg', typeof v==='number' && !isNaN(v) && negN(c,v));
         var l=G.notas[e.id]=G.notas[e.id]||{};
         if(v===null || isNaN(v)) delete l[c.id]; else l[c.id]=v;
         linha(e.id); rodape(); marcarSujo(true);
@@ -394,7 +433,7 @@ function montar(el, P, op){
       inp.onfocus=function(){ inp.select(); };
     });
     Array.prototype.forEach.call(el.querySelectorAll('th[data-col]'),function(th){ th.onclick=function(){ coluna(+th.getAttribute('data-col')); }; });
-    var a=el.querySelector('[data-gp=addacs]'); if(a) a.onclick=function(){ var id=proxId(); G.colunas.push({id:id,tipo:'ACS',nome:'ACS '+id.slice(3)}); marcarSujo(true); desenhar(); };
+    var a=el.querySelector('[data-gp=addacs]'); if(a) a.onclick=function(){ var id=proxId(); G.colunas.push({id:id,tipo:'ACS',nome:SOMA?'Avaliação '+id.slice(3):'ACS '+id.slice(3)}); if(SOMA) repartir(G.colunas); marcarSujo(true); desenhar(); };
     var p=el.querySelector('[data-gp=addacp]'); if(p) p.onclick=function(){ G.colunas.push({id:'acp',tipo:'ACP',nome:'AT'}); marcarSujo(true); desenhar(); };
     el.querySelector('[data-gp=pub]').onchange=function(){ pub=this.checked; marcarSujo(true); };
     el.querySelector('[data-gp=print]').onclick=function(){ window.print(); };
@@ -412,11 +451,11 @@ function montar(el, P, op){
       if(G.colunas.length===1){ if(op.aviso) op.aviso('A pauta precisa de pelo menos uma coluna.'); return; }
       G.colunas.splice(i,1); Object.keys(G.notas).forEach(function(k){ delete G.notas[k][c.id]; }); marcarSujo(true); desenhar(); return;
     }
-    if(nome){ c.nome=nome.slice(0,16); marcarSujo(true); desenhar(); }
+    if(nome){ c.nome=nome.slice(0,16); if(SOMA){ var pz=window.prompt('Quanto vale «'+c.nome+'» no total de 100? (ex.: 30)', c.peso||''); if(pz!=null && +pz>=1 && +pz<=100) c.peso=Math.round(+pz); } marcarSujo(true); desenhar(); }
   }
   function guardar(){
     if(aGuardar) return;
-    if(el.querySelector('input.mau')){ desenhar('Há notas inválidas (a vermelho). As notas vão de 0 a 20.'); return; }
+    if(el.querySelector('input.mau')){ desenhar(SOMA&&PTS?'Há notas inválidas (a vermelho): cada nota vai de 0 até ao valor da avaliação.':'Há notas inválidas (a vermelho). As notas vão de 0 a 20.'); return; }
     var b=el.querySelector('[data-gp=save]'); aGuardar=true; b.disabled=true; b.textContent='A guardar…';
     op.guardar(G, pub).then(function(r){
       aGuardar=false;
@@ -429,5 +468,5 @@ function montar(el, P, op){
   desenhar();
   return { sujo:function(){ return sujo; } };
 }
-window.GSPauta = { montar:montar, medias:medias, mediasSem:mediasSem, resultadoComp:resultadoComp, fmt:fmt, TRI:TRI, SEM:SEM, NIV:NIV, EST_SEM:EST_SEM, EST_COMP:EST_COMP };
+window.GSPauta = { montar:montar, medias:medias, mediasSem:mediasSem, soma:soma, resultadoComp:resultadoComp, fmt:fmt, TRI:TRI, SEM:SEM, NIV:NIV, EST_SEM:EST_SEM, EST_COMP:EST_COMP };
 })();
