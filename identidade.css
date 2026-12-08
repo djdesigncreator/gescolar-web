@@ -246,3 +246,10 @@ tfoot td{border-top:2px solid var(--line);padding-top:12px}
 .av-op:hover{border-color:var(--blue)}
 .av-op.on{border-color:var(--blue);background:var(--blue-soft)}
 .av-op span{font-size:13px;color:var(--muted);line-height:1.45}
+/* ---------- 6.12.2 · escolha da avaliação em Pautas e notas ---------- */
+.av-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.av-bar .av-l{font-size:13px;font-weight:700;color:var(--muted)}
+.av-bar .seg-b{flex-wrap:nowrap}.av-bar .seg-b button{flex:0 0 auto;padding:8px 14px}
+.av-bar .av-n{flex:1 1 260px;font-size:12.5px;color:var(--muted);line-height:1.4}
+.av-bar .av-n a{color:var(--blue);font-weight:700;text-decoration:none}
+@media (max-width:640px){.av-bar .seg-b{flex-wrap:wrap}.av-bar .seg-b button{flex:1 1 auto}}

@@ -1451,6 +1451,24 @@ function declaracaoGeralHTML(d,e){ var passou=e.resultado==='transita'||e.result
   return cabGeral(d)+'<h1 style="text-align:center;margin-top:20px">'+(passou?'DECLARAÇÃO DE APROVEITAMENTO':'DECLARAÇÃO DE FREQUÊNCIA')+'</h1><p style="margin-top:26px;font-size:14px;text-align:justify;line-height:1.8">'+corpo+'</p>'+
     (passou?'<table style="margin-top:8px"><thead><tr><th>Disciplina</th><th class="r">Classificação final</th><th>Qualitativa</th></tr></thead><tbody>'+d.disciplinas.map(function(x){ var v=e.d[x.id]||{}, f=x.exame&&v.final!=null?v.final:v.mfd; return '<tr><td>'+esc(x.nome)+'</td><td class="r">'+nF(f)+'</td><td>'+esc(qualDe(f))+'</td></tr>'; }).join('')+'</tbody></table>':'')+
     '<p style="font-size:14px;margin-top:22px">Por ser verdade, passa-se a presente declaração, que vai assinada e autenticada com o carimbo em uso nesta escola.</p><p style="font-size:14px;margin-top:16px">'+esc(d.escola.nome)+', '+hoje+'.</p><div class="ass"><div>O(A) Director(a) da Escola</div></div>'; }
+/* ---------- v6.12.2 · escolha da forma de avaliar logo à entrada de «Pautas e notas» ---------- */
+function barraAvaliacao(){
+  var R=(S.escola&&S.escola.regras)||{}, som=R.aval_modelo==='somatorio', val=R.aval_lancamento==='valores', pode=S.papel==='Direccao', d=pode?'':' disabled';
+  return '<div class="av-bar no-print"><span class="av-l">Avaliar por</span>'+
+    '<div class="seg-b"><button type="button" data-avm="media" class="'+(som?'':'on')+'"'+d+'>Média · 0 a 20</button><button type="button" data-avm="somatorio" class="'+(som?'on':'')+'"'+d+'>Percentagem · somatório</button></div>'+
+    (som?'<span class="av-l">Lançar em</span><div class="seg-b"><button type="button" data-avl="pontos" class="'+(val?'':'on')+'"'+d+'>Pontos</button><button type="button" data-avl="valores" class="'+(val?'on':'')+'"'+d+'>0 a 20</button></div>':'')+
+    '<span class="av-n">'+(pode?'Vale para as pautas novas da escola. Uma pauta que já tem notas muda-se dentro dela, no topo. ':'Só a Direcção muda esta opção. ')+'<a href="#" id="av-mais">Como funciona</a></span></div>';
+}
+function ligarBarraAvaliacao(){
+  var R=(S.escola&&S.escola.regras)||{};
+  function gravar(modelo, lanc, btn){ $$('[data-avm],[data-avl]').forEach(function(k){ k.disabled=true; });
+    api('/avaliacao-modelo-guardar',{modelo:modelo, lancamento:lanc}).then(function(r){ if(!r.ok){ toast(r.erro||'Não foi possível guardar'); resumoPautas(); return; }
+      if(S.escola){ S.escola.regras=S.escola.regras||{}; S.escola.regras.aval_modelo=r.modelo; S.escola.regras.aval_lancamento=r.lancamento; }
+      toast(r.modelo==='somatorio'?'A escola avalia por percentagem (somatório)':'A escola avalia por média (0 a 20)'); resumoPautas(); }); }
+  $$('[data-avm]').forEach(function(b){ b.onclick=function(){ var m=b.getAttribute('data-avm'); if((R.aval_modelo==='somatorio'?'somatorio':'media')===m) return; gravar(m, R.aval_lancamento==='valores'?'valores':'pontos', b); }; });
+  $$('[data-avl]').forEach(function(b){ b.onclick=function(){ var l=b.getAttribute('data-avl'); if((R.aval_lancamento==='valores'?'valores':'pontos')===l) return; gravar('somatorio', l, b); }; });
+  var m=$('#av-mais'); if(m) m.onclick=function(ev){ ev.preventDefault(); modeloAvaliacaoModal(); };
+}
 /* ---------- v6.12 · forma de avaliar: média (padrão) ou somatório em percentagem ---------- */
 function modeloAvaliacaoModal(){
   var R=(S.escola&&S.escola.regras)||{}, mod=R.aval_modelo==='somatorio'?'somatorio':'media', lanc=R.aval_lancamento==='valores'?'valores':'pontos';
@@ -1464,7 +1482,7 @@ function modeloAvaliacaoModal(){
   $$('[data-av]').forEach(function(b){ b.onclick=function(){ mod=b.getAttribute('data-av'); $$('[data-av]').forEach(function(x){ x.classList.toggle('on',x===b); }); $('#av-lw').style.display=mod==='somatorio'?'':'none'; }; });
   $$('[data-lc]').forEach(function(b){ b.onclick=function(){ lanc=b.getAttribute('data-lc'); $$('[data-lc]').forEach(function(x){ x.classList.toggle('on',x===b); }); }; });
   var ok=$('#av-ok'); if(ok) ok.onclick=function(){ aGravar(ok,true); api('/avaliacao-modelo-guardar',{modelo:mod, lancamento:lanc}).then(function(r){ if(!r.ok){ aGravar(ok,false); $('#av-err').innerHTML=erroCaixa(r.erro); return; }
-    if(S.escola){ S.escola.regras=S.escola.regras||{}; S.escola.regras.aval_modelo=r.modelo; S.escola.regras.aval_lancamento=r.lancamento; } fechar(); toast(r.modelo==='somatorio'?'A escola passa a avaliar em percentagem (somatório)':'A escola avalia por média (0 a 20)'); pPautas(); }); };
+    if(S.escola){ S.escola.regras=S.escola.regras||{}; S.escola.regras.aval_modelo=r.modelo; S.escola.regras.aval_lancamento=r.lancamento; } fechar(); toast(r.modelo==='somatorio'?'A escola passa a avaliar em percentagem (somatório)':'A escola avalia por média (0 a 20)'); resumoPautas(); }); };
 }
 function regrasAvaliacaoModal(){
   modal('<div class="modal-h"><h3>Regras de avaliação · ensino geral</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b" id="ra-b"><div class="carregar"><div class="spinner"></div>A carregar…</div></div><div class="modal-f"><button class="btn" data-fechar>Fechar</button><button class="btn pri" id="ra-ok" disabled>'+ic('save')+'Guardar</button></div>');
@@ -1503,7 +1521,7 @@ function resumoPautas(){
     $('#page').innerHTML=ph('Escola','Pautas e notas', 'Turma <b>'+esc(d.turma.nome)+'</b> · '+d.trimestre+'º '+PER+' · '+exis+' de '+D.length+(COMPD?' módulos':SEMD?' '+CAD+'s':' disciplinas')+' com notas · '+pub+' publicadas'+(SEMD?' aos estudantes.':' às famílias.')+(COMPD?' Avaliação por competências (QNQP).':''),
         '<select class="sel" id="p-t">'+S.turmas.map(function(t){ return '<option value="'+t.id+'"'+(t.id===S.P.turma?' selected':'')+'>'+esc(t.nome)+'</option>'; }).join('')+'</select>'+
         '<select class="sel" id="p-tri">'+(semT?[1,2]:[1,2,3]).map(function(t){ return '<option value="'+t+'"'+(t===S.P.tri?' selected':'')+'>'+t+'º '+PER+'</option>'; }).join('')+(turmaGeral()?'<option value="9">Ano · pauta final</option>':'')+'</select>'+
-        (COMPD?'<button class="btn" id="p-perc">Percurso e certificação</button>':'')+(exis?'<button class="btn" id="p-pub">'+(pub<exis?'Publicar todas':(SEMD?'Ocultar dos estudantes':'Ocultar das famílias'))+'</button>':'')+(COMPD?'':'<button class="btn" id="p-aval" title="A forma que cada pauta nova traz. Em cada pauta pode escolher-se outra, no topo da pauta.">'+ic('grade')+'Por defeito: '+((S.escola&&S.escola.regras&&S.escola.regras.aval_modelo==='somatorio')?'percentagem':'média')+'</button>')+'<button class="btn" id="p-print">Imprimir pauta</button>')+
+        (COMPD?'<button class="btn" id="p-perc">Percurso e certificação</button>':'')+(exis?'<button class="btn" id="p-pub">'+(pub<exis?'Publicar todas':(SEMD?'Ocultar dos estudantes':'Ocultar das famílias'))+'</button>':'')+'<button class="btn" id="p-print">Imprimir pauta</button>')+(COMPD?'':barraAvaliacao())+
       (D.length? '<div class="dcs">'+D.map(function(x){ return '<button class="dc-card" data-dc="'+x.id+'" style="border-left-color:'+esc(x.cor)+'"><b>'+esc(x.nome)+'</b><small>'+esc(x.professores.join(', ')||'Sem professor')+'</small><small>'+x.lancadas+'/'+E.length+' com notas · '+(x.publicado?'<span style="color:var(--ok);font-weight:700">publicada</span>':x.existe?'rascunho':'por lançar')+'</small></button>'; }).join('')+'</div>'
         : vazio('book','Esta turma não tem disciplinas','Ligue as disciplinas à turma (Turmas e salas → Editar) ou marque-as no horário.'))+
       (D.length && E.length ? '<section class="card"><div class="tbl-wrap" style="max-height:70vh;overflow:auto"><table class="mx"><thead><tr><th class="nm">Estudante</th>'+
@@ -1520,7 +1538,7 @@ function resumoPautas(){
     $('#p-t').onchange=function(){ S.P.turma=this.value; resumoPautas(); };
     $('#p-tri').onchange=function(){ S.P.tri=+this.value; resumoPautas(); };
     $('#p-print').onclick=function(){ window.print(); };
-    var pav=$('#p-aval'); if(pav) pav.onclick=modeloAvaliacaoModal;
+    ligarBarraAvaliacao();
     var pp=$('#p-perc'); if(pp) pp.onclick=function(){ percursoTurmaModal(S.P.turma); };
     var pb=$('#p-pub'); if(pb) pb.onclick=function(){ var btn=this, publicar=pub<exis; aGravar(btn,true); api('/pautas-publicar',{turma:S.P.turma, trimestre:S.P.tri, publicado:publicar}).then(function(x){ aGravar(btn,false); if(!x.ok){ toast(x.erro); return; } toast(publicar?'Pautas publicadas às famílias':'Pautas ocultadas das famílias'); resumoPautas(); }); };
     $$('[data-dc]').forEach(function(b){ b.onclick=function(){ editarPauta(b.getAttribute('data-dc')); }; });
