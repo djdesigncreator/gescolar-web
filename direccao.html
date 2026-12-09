@@ -182,7 +182,7 @@ try { if(window.GSOffline && GSOffline.regras) OFF = GSOffline.criar({ proxy:PRO
   naFila:function(it){ toast('Sem internet: ficou guardado neste aparelho e segue quando a rede voltar'); },
   enviado:function(it,d){ if(it.rota==='/pagar-balcao' && d && d.documento) setTimeout(function(){ toast('Recibo definitivo '+d.documento+' emitido'+(it.corpo.provisorio?' (provisório '+it.corpo.provisorio+')':'')); },900); },
   textoSemRede:'Pode consultar o que já abriu neste aparelho e registar chamadas, notas e pagamentos em numerário. Fica tudo guardado aqui e segue sozinho quando a internet voltar. Matrículas, M-Pesa, e-Mola, cartão e SMS precisam de internet.',
-  ler:{'/entradas':1,'/professores-assiduidade':1,'/anual-turma':1,'/assinatura':1,'/aulas-praticas':1,'/autorizados':1,'/avaliacao-regras':1,'/chamada':1,'/chamadas-dia':1,'/cobranca':1,'/codigo-licoes':1,'/codigo-perguntas':1,'/codigo-resultados':1,'/comunicados':1,'/cursos':1,'/disciplinas':1,'/ensino-cursos':1,'/equipa':1,'/escola-dados':1,'/estudante-documentos':1,'/estudantes':1,'/estudante-ficha':1,'/exames':1,'/horarios':1,'/inscricoes-online':1,'/instruendos':1,'/links':1,'/matricula-opcoes':1,'/matriculas-config':1,'/pagamentos':1,'/painel':1,'/painel-indicadores':1,'/pauta':1,'/pautas-turma':1,'/plano':1,'/planos':1,'/presencas':1,'/professores':1,'/propinas':1,'/relatorio':1,'/saldo':1,'/sms-saldo':1,'/tecnico-percurso':1,'/tecnico-turma':1,'/teoricas':1,'/turmas':1,'/viaturas':1,'/inscricao-processo':1},
+  ler:{'/contabilidade':1,'/entradas':1,'/professores-assiduidade':1,'/anual-turma':1,'/assinatura':1,'/aulas-praticas':1,'/autorizados':1,'/avaliacao-regras':1,'/chamada':1,'/chamadas-dia':1,'/cobranca':1,'/codigo-licoes':1,'/codigo-perguntas':1,'/codigo-resultados':1,'/comunicados':1,'/cursos':1,'/disciplinas':1,'/ensino-cursos':1,'/equipa':1,'/escola-dados':1,'/estudante-documentos':1,'/estudantes':1,'/estudante-ficha':1,'/exames':1,'/horarios':1,'/inscricoes-online':1,'/instruendos':1,'/links':1,'/matricula-opcoes':1,'/matriculas-config':1,'/pagamentos':1,'/painel':1,'/painel-indicadores':1,'/pauta':1,'/pautas-turma':1,'/plano':1,'/planos':1,'/presencas':1,'/professores':1,'/propinas':1,'/relatorio':1,'/saldo':1,'/sms-saldo':1,'/tecnico-percurso':1,'/tecnico-turma':1,'/teoricas':1,'/turmas':1,'/viaturas':1,'/inscricao-processo':1},
   escrever:{'/chamada-guardar':GSOffline.regras.chamada('/chamada'), '/pauta-guardar':GSOffline.regras.pauta('/pauta'), '/pagar-balcao':GSOffline.regras.balcao('/propinas')} }); } catch(eOff){ OFF = null; try{ console.error('[offline]', eOff); }catch(z){} }
 try{ if(window.GSOffline) GSOffline.instalar(); }catch(eOff2){}
 function codigoCurto(n){ var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<n;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
@@ -200,7 +200,7 @@ try{ var h=(location.hash||'').slice(1); if(h) S.pag=h; }catch(e){}
 
 /* ---------- casca ---------- */
 var NAV = [['Arranque'],['painel','Painel','home'],['turmas','Turmas e salas','layers'],['disciplinas','Disciplinas','book'],['professores','Professores','board'],['estudantes','Estudantes','users'],['inscricoes','Inscrições online','link'],['matriculas','Matrículas e documentos','receipt'],
-  ['Financeiro'],['propinas','Propinas e multas','wallet'],['facturas','Facturas e recibos','receipt'],['entradas','Outras entradas','wallet'],['saldo','Saldo e levantamentos','bank',0,1],
+  ['Financeiro'],['propinas','Propinas e multas','wallet'],['facturas','Facturas e recibos','receipt'],['entradas','Outras entradas','wallet'],['contabilidade','Contabilidade e Primavera','chart'],['saldo','Saldo e levantamentos','bank',0,1],
   ['Escola'],['horarios','Horários','cal'],['presencas','Presenças e faltas','check'],['assiduidade','Assiduidade dos professores','board'],['pautas','Pautas e notas','grade'],['planos','Planos de aula','plano'],['online','Aulas online','video'],['comunicados','Comunicados','mega'],['chats','Chat das turmas','chat'],
   ['Relatórios'],['relatorios','Relatórios','chart'],
   ['Conta'],['equipa','Equipa da escola','users',0,1],['assinatura','Assinatura do Gescolar','receipt',0,1],['sms','SMS e emails','mega',0,1]];
@@ -328,7 +328,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ if(window
 
 /* ---------- páginas ---------- */
 function pagina(){
-  var f = { painel:pPainel, turmas:pTurmas, disciplinas:pDisciplinas, professores:pProfessores, estudantes:pEstudantes, propinas:pPropinas, facturas:pFacturas, horarios:pHorarios, presencas:pPresencas, pautas:pPautas, comunicados:pComunicados, assinatura:pAssinatura, sms:pSMS, matriculas:pMatriculas, relatorios:pRelatorios, equipa:pEquipa, cursos:pCursos, instruendos:pInstruendos, teoricas:pTeoricas, codigo:pCodigo, aulas:pAulas, viaturas:pViaturas, exames:pExames, inscricoes:pInscricoes, saldo:pSaldo, entradas:pEntradas, assiduidade:pAssiduidade, chats:pChats, planos:pPlanosD, online:pOnlineD }[S.pag] || pPainel;
+  var f = { painel:pPainel, turmas:pTurmas, disciplinas:pDisciplinas, professores:pProfessores, estudantes:pEstudantes, propinas:pPropinas, facturas:pFacturas, horarios:pHorarios, presencas:pPresencas, pautas:pPautas, comunicados:pComunicados, assinatura:pAssinatura, sms:pSMS, matriculas:pMatriculas, relatorios:pRelatorios, equipa:pEquipa, cursos:pCursos, instruendos:pInstruendos, teoricas:pTeoricas, codigo:pCodigo, aulas:pAulas, viaturas:pViaturas, exames:pExames, inscricoes:pInscricoes, saldo:pSaldo, entradas:pEntradas, contabilidade:pContabilidade, assiduidade:pAssiduidade, chats:pChats, planos:pPlanosD, online:pOnlineD }[S.pag] || pPainel;
   f();
 }
 
@@ -895,6 +895,58 @@ function formExtra(e, depois){
     api('/cobranca-extra',{estudante:e.id, descricao:$('#ex-d').value, valor:$('#ex-v').value, vencimento:$('#ex-dt').value, nota:$('#ex-n').value}).then(function(r){
       if(!r.ok){ aGravar(btn,false); $('#ex-err').innerHTML=erroCaixa(r.erro); return; }
       fechar(); toast('Valor de '+mt(r.valor)+' acrescentado a '+e.nome+'. Já pode ser pago.'); if(depois) depois(); }); };
+}
+/* ---------- v6.13 · contabilidade: quem emite o documento (Gescolar ou Primavera) e exportação ---------- */
+function pContabilidade(){
+  aCarregar();
+  api('/contabilidade').then(function(d){
+    if(!d.ok){ $('#page').innerHTML=erroCaixa(d.erro); return; }
+    var c=d.config, pode=S.papel==='Direccao', modo=c.modo, tipo=c.tipo, hj=new Date(), p2=function(n){ return String(n).padStart(2,'0'); };
+    var hoje=hj.getFullYear()+'-'+p2(hj.getMonth()+1)+'-'+p2(hj.getDate()), ini=hoje.slice(0,8)+'01';
+    function desenhar(){
+      $('#page').innerHTML=ph('Financeiro','Contabilidade e Primavera','Escolha quem emite o documento de cada pagamento e leve os dados para a contabilidade da escola.','')+
+        '<section class="card card-b" style="margin-bottom:16px"><div class="eyebrow" style="margin-bottom:10px">Documento de cada pagamento</div>'+
+          '<div class="av-op'+(modo==='gescolar'?' on':'')+'" data-cm="gescolar"><b>Recibos do Gescolar</b><span>O Gescolar emite um recibo para o encarregado em cada pagamento. É um documento interno da escola: não tem valor perante as Finanças.</span></div>'+
+          '<div class="av-op'+(modo==='primavera'?' on':'')+'" data-cm="primavera" style="margin-top:10px"><b>Facturas-recibo pelo Primavera</b><span>A factura oficial de cada pagamento é emitida pelo Primavera da escola e aparece no Gescolar. Precisa de Primavera Jasmin (na internet) ou Primavera V10 com o módulo Web API, com licença válida.</span></div>'+
+          '<div id="cb-prim" style="margin-top:14px;'+(modo==='primavera'?'':'display:none')+'">'+
+            '<div class="field">Que Primavera a escola usa<div class="seg-b"><button type="button" data-ct="jasmin" class="'+(tipo==='jasmin'?'on':'')+'">Jasmin · na internet</button><button type="button" data-ct="v10" class="'+(tipo==='v10'?'on':'')+'">V10 · no servidor da escola</button></div></div>'+
+            '<div id="cb-j" style="margin-top:12px;'+(tipo==='jasmin'?'':'display:none')+'"><div class="frow"><label class="field">Conta<input class="inp mono" id="cb-jc" placeholder="ex.: 251234" value="'+esc(c.jasmin.conta)+'"></label><label class="field">Subscrição<input class="inp mono" id="cb-js" placeholder="ex.: 251234-0001" value="'+esc(c.jasmin.subscricao)+'"></label></div>'+
+              '<div class="frow" style="margin-top:12px"><label class="field">Client ID<input class="inp mono" id="cb-ji" value="'+esc(c.jasmin.client_id)+'"></label><label class="field">Client Secret<input class="inp mono" id="cb-jx" type="password" autocomplete="new-password" placeholder="'+(c.tem_segredo&&c.tipo==='jasmin'?'guardado · escreva só para mudar':'')+'"></label></div>'+
+              '<p class="small muted" style="margin:8px 0 0">A conta e a subscrição aparecem no endereço do Jasmin: my.jasminsoftware.com/CONTA/SUBSCRIÇÃO. O Client ID e o Client Secret criam-se no portal de programadores da Cegid.</p></div>'+
+            '<div id="cb-v" style="margin-top:12px;'+(tipo==='v10'?'':'display:none')+'"><label class="field">Endereço da Web API do Primavera<input class="inp mono" id="cb-vu" placeholder="https://primavera.aescola.co.mz:2018" value="'+esc(c.v10.url)+'"></label>'+
+              '<div class="frow" style="margin-top:12px"><label class="field">Utilizador do Primavera<input class="inp" id="cb-vn" value="'+esc(c.v10.utilizador)+'"></label><label class="field">Palavra-passe<input class="inp" id="cb-vx" type="password" autocomplete="new-password" placeholder="'+(c.tem_segredo&&c.tipo==='v10'?'guardada · escreva só para mudar':'')+'"></label></div>'+
+              '<div class="frow" style="margin-top:12px"><label class="field">Código da empresa<input class="inp mono" id="cb-ve" placeholder="ex.: DEMO" value="'+esc(c.v10.empresa)+'"></label><div class="field">Linha<div class="seg-b"><button type="button" data-cl="professional" class="'+(c.v10.linha==='professional'?'on':'')+'">Professional</button><button type="button" data-cl="executive" class="'+(c.v10.linha==='executive'?'on':'')+'">Executive</button></div></div></div>'+
+              '<p class="small muted" style="margin:8px 0 0">O servidor do Primavera tem de aceitar ligações de fora da escola. Peça ao técnico ou ao parceiro Primavera da escola. Crie no Primavera um utilizador só para o Gescolar.</p></div>'+
+            '<div class="aviso-p" style="margin-top:14px"><b>'+(c.emissao_activa?'Emissão pelo Primavera activa':c.testada?'Ligação testada a '+data(c.testada):'Ligação ainda por testar')+'</b><span>'+(c.emissao_activa?'Cada pagamento gera a factura-recibo no Primavera.':'Enquanto a emissão pelo Primavera não for activada pela equipa do Gescolar, a escola continua a emitir os recibos do Gescolar. Guarde os dados, teste a ligação e fale connosco para activar.')+'</span></div>'+
+          '</div>'+
+          (pode?'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" id="cb-ok">'+ic('save')+'Guardar</button><button class="btn" id="cb-t" style="'+(modo==='primavera'?'':'display:none')+'">Testar ligação</button></div>':'<p class="small muted" style="margin:12px 0 0">Só a Direcção muda esta opção.</p>')+'<div id="cb-err"></div></section>'+
+        '<section class="card card-b"><div class="eyebrow" style="margin-bottom:10px">Exportar para a contabilidade</div>'+
+          '<p class="small muted" style="margin:0 0 12px">Para quem usa outro programa, ou um Primavera sem ligação directa. O ficheiro Excel traz três folhas: clientes, documentos (uma linha por valor pago) e outras entradas. O contabilista importa-o no programa dele.</p>'+
+          '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end"><label class="field">De<input class="inp" id="cb-de" type="date" max="'+hoje+'" value="'+ini+'"></label><label class="field">Até<input class="inp" id="cb-ate" type="date" max="'+hoje+'" value="'+hoje+'"></label><button class="btn pri" id="cb-ex">'+ic('download')+'Exportar Excel</button></div><div id="cb-ex-r" class="small muted" style="margin-top:10px"></div></section>';
+      ligar();
+    }
+    function ligar(){
+      if(pode){
+        $$('[data-cm]').forEach(function(b){ b.onclick=function(){ modo=b.getAttribute('data-cm'); $$('[data-cm]').forEach(function(x){ x.classList.toggle('on',x===b); }); $('#cb-prim').style.display=modo==='primavera'?'':'none'; $('#cb-t').style.display=modo==='primavera'?'':'none'; }; });
+        $$('[data-ct]').forEach(function(b){ b.onclick=function(){ tipo=b.getAttribute('data-ct'); $$('[data-ct]').forEach(function(x){ x.classList.toggle('on',x===b); }); $('#cb-j').style.display=tipo==='jasmin'?'':'none'; $('#cb-v').style.display=tipo==='v10'?'':'none'; }; });
+        $$('[data-cl]').forEach(function(b){ b.onclick=function(){ c.v10.linha=b.getAttribute('data-cl'); $$('[data-cl]').forEach(function(x){ x.classList.toggle('on',x===b); }); }; });
+        var corpo=function(){ return {modo:modo, tipo:tipo, jasmin:{conta:$('#cb-jc').value.trim(), subscricao:$('#cb-js').value.trim(), client_id:$('#cb-ji').value.trim()}, v10:{url:$('#cb-vu').value.trim(), utilizador:$('#cb-vn').value.trim(), empresa:$('#cb-ve').value.trim(), linha:c.v10.linha}, segredo:(tipo==='jasmin'?$('#cb-jx').value:$('#cb-vx').value)}; };
+        var guardar=function(btn){ aGravar(btn,true); return api('/contabilidade-guardar',corpo()).then(function(r){ aGravar(btn,false); if(!r.ok){ $('#cb-err').innerHTML=erroCaixa(r.erro); return false; } $('#cb-err').innerHTML=''; c=r.config; modo=c.modo; tipo=c.tipo; return true; }); };
+        $('#cb-ok').onclick=function(){ guardar(this).then(function(ok){ if(ok){ toast(modo==='primavera'?'Dados do Primavera guardados':'A escola emite os recibos do Gescolar'); desenhar(); } }); };
+        $('#cb-t').onclick=function(){ var btn=this; guardar(btn).then(function(ok){ if(!ok) return; aGravar(btn,true); api('/contabilidade-testar').then(function(r){ aGravar(btn,false); if(!r.ok){ $('#cb-err').innerHTML=erroCaixa(r.erro); return; }
+          if(r.ligou){ c.testada=r.testada; toast('Ligação ao Primavera feita com sucesso'); desenhar(); } else $('#cb-err').innerHTML=erroCaixa(r.motivo||'O Primavera não aceitou a ligação.'); }); }); };
+      }
+      $('#cb-ex').onclick=function(){ var btn=this; aGravar(btn,true); api('/contabilidade-exportar',{de:$('#cb-de').value, ate:$('#cb-ate').value}).then(function(r){ if(!r.ok){ aGravar(btn,false); $('#cb-ex-r').innerHTML=erroCaixa(r.erro); return; }
+        comXLSX(function(){ aGravar(btn,false);
+          var wb=XLSX.utils.book_new(), fl=function(nome,cab,linhas){ var ws=XLSX.utils.aoa_to_sheet([cab].concat(linhas)); ws['!cols']=cab.map(function(h){ return {wch:Math.max(12,h.length+4)}; }); XLSX.utils.book_append_sheet(wb,ws,nome); };
+          fl('Clientes',['Código','Nome do estudante','Turma','Encarregado','Telefone','Email'], r.clientes.map(function(x){ return [x.codigo,x.nome,x.turma,x.encarregado,x.telefone,x.email]; }));
+          fl('Documentos',['Data','Recibo','Código do cliente','Nome','Tipo','Descrição','Valor','Multa','Total','Forma de pagamento','Referência'], r.documentos.map(function(x){ return [x.data,x.documento,x.cliente,x.nome,x.tipo,x.descricao,x.valor,x.multa,x.total,x.metodo,x.referencia]; }));
+          fl('Outras entradas',['Data','Categoria','Descrição','Valor','Forma de pagamento','Quem pagou','Referência'], r.entradas.map(function(x){ return [x.data,x.categoria,x.descricao,x.valor,x.metodo,x.pagador,x.referencia]; }));
+          XLSX.writeFile(wb,'gescolar-contabilidade-'+r.de+'-a-'+r.ate+'.xlsx');
+          $('#cb-ex-r').innerHTML='Exportado: <b>'+r.totais.pagamentos+'</b> recibos ('+mt(r.totais.documentos)+'), <b>'+r.entradas.length+'</b> outras entradas ('+mt(r.totais.entradas)+') e <b>'+r.clientes.length+'</b> clientes.'; }); }); };
+    }
+    desenhar();
+  });
 }
 /* ---------- v6.10 · outras entradas de dinheiro ---------- */
 function pEntradas(){
