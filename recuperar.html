@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* v6.8: esta página não pode ser aberta dentro de outra (protecção contra cliques enganados) */try{ if(window.top!==window.self){ window.top.location=window.self.location.href; } }catch(e){ document.documentElement.style.display="none"; }</script>
+<script src="tema.js"></script>
 <script src="i18n.js" charset="utf-8" data-flutuante></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nova palavra-passe · Gescolar</title>
@@ -80,7 +81,7 @@ function pedir(reenviar){
   });
 }
 function passo2(erro, okMsg){
-  $('#card').innerHTML='<h1>Escreva o código e a nova palavra-passe</h1><p class="sub">Enviámos '+(S.destino.indexOf('@')>=0?'um email':'um SMS')+' com 6 números para <b class="mono" style="color:var(--ink)">'+esc(S.destino)+'</b>.</p>'+
+  $('#card').innerHTML='<h1>Escreva o código e a nova palavra-passe</h1><p class="sub">Enviámos '+(S.destino.indexOf(' e ')>=0?'um email e um SMS':S.destino.indexOf('@')>=0?'um email':'um SMS')+' com 6 números para <b class="mono" style="color:var(--ink)">'+esc(S.destino)+'</b>.</p>'+
     (erro?'<div class="ac-msg err">'+esc(erro)+'</div>':'')+(okMsg?'<div class="ac-msg ok">'+esc(okMsg)+'</div>':'')+
     '<form id="f2" novalidate><label class="field">Código recebido<input class="inp ac-cod" id="r-c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······"></label>'+
     '<label class="field">Nova palavra-passe<input class="inp" id="r-p" type="password" autocomplete="new-password" minlength="8" placeholder="Pelo menos 8 caracteres"></label>'+

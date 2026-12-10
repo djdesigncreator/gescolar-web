@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* v6.8: esta página não pode ser aberta dentro de outra (protecção contra cliques enganados) */try{ if(window.top!==window.self){ window.top.location=window.self.location.href; } }catch(e){ document.documentElement.style.display="none"; }</script>
+<script src="tema.js"></script>
 <script src="i18n.js" charset="utf-8"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Administração · Gescolar</title>
@@ -24,7 +25,7 @@ body{background:var(--bg);margin:0}
 .pf-tabs{max-width:1240px;margin:0 auto;display:flex;gap:4px;padding:0 16px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:66px;z-index:20}
 .pf-tabs button{border:0;background:none;padding:14px 14px 12px;font:700 14.5px var(--f-body);color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;display:inline-flex;gap:7px;align-items:center}
 .pf-tabs button.on{color:var(--ink);border-bottom-color:var(--blue)}
-.pf-tabs .n{background:var(--bad);color:#fff;border-radius:99px;font-size:11.5px;padding:1px 7px;line-height:1.5}
+.pf-tabs .n{background:var(--bad);color:var(--on-solid,#fff);border-radius:99px;font-size:11.5px;padding:1px 7px;line-height:1.5}
 .pf-main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
 .pf-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
 .kpi .v.bad{color:var(--bad)} .kpi .v.ok{color:var(--ok)}

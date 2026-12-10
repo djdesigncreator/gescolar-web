@@ -171,7 +171,7 @@ td.c,th.c{text-align:center}
 .slot small{color:var(--muted);font-size:11.5px}
 .slot.empty{border-style:dashed;color:var(--muted);align-items:center;justify-content:center;background:none}
 .slot.conflict{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
-.slot.conflict::after{content:"Conflito";position:absolute;top:6px;right:6px;font-size:10px;font-weight:700;color:#fff;background:var(--bad);padding:0 6px;border-radius:5px}
+.slot.conflict::after{content:"Conflito";position:absolute;top:6px;right:6px;font-size:10px;font-weight:700;color:var(--on-solid,#fff);background:var(--bad);padding:0 6px;border-radius:5px}
 .slot.now{box-shadow:0 0 0 2px var(--sun)}
 .tt .brk{grid-column:1/-1;text-align:center;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:4px;border-radius:8px;background:repeating-linear-gradient(135deg,var(--surface2) 0 8px,transparent 8px 16px)}
 
@@ -187,9 +187,9 @@ td.c,th.c{text-align:center}
 /* attendance */
 .att{display:inline-flex;gap:4px}
 .att button{width:34px;height:30px;border-radius:7px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:12.5px;color:var(--muted)}
-.att button.p.on{background:var(--ok);border-color:var(--ok);color:#fff}
-.att button.f.on{background:var(--bad);border-color:var(--bad);color:#fff}
-.att button.j.on{background:var(--warn);border-color:var(--warn);color:#fff}
+.att button.p.on{background:var(--ok);border-color:var(--ok);color:var(--on-solid,#fff)}
+.att button.f.on{background:var(--bad);border-color:var(--bad);color:var(--on-solid,#fff)}
+.att button.j.on{background:var(--warn);border-color:var(--warn);color:var(--on-solid,#fff)}
 
 /* months strip */
 .months{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
@@ -314,7 +314,7 @@ a.link:hover{text-decoration:underline}
 .steps span{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted)}
 .steps span b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);font-size:11px;font-family:var(--f-mono)}
 .steps span.on{color:var(--ink)} .steps span.on b{background:var(--blue);border-color:var(--blue);color:#fff}
-.steps span.done b{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps span.done b{background:var(--ok);border-color:var(--ok);color:var(--on-solid,#fff)}
 .steps i{width:18px;height:1.5px;background:var(--line);align-self:center}
 .lvcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .lvc{border:1.5px solid var(--line);border-radius:12px;padding:16px;background:var(--surface);text-align:left;display:flex;flex-direction:column;gap:6px;position:relative}

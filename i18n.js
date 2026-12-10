@@ -293,8 +293,11 @@
   var CSS = '.gs-lng{appearance:none;-webkit-appearance:none;background:transparent;color:inherit;border:1px solid currentColor;border-radius:999px;' +
     'font:700 12px/1 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;letter-spacing:.04em;height:30px;padding:0 10px;cursor:pointer;opacity:.9}' +
     '.gs-lng:hover{opacity:1}.gs-lng option{color:#12281A;background:#fff}' +
-    '.gs-lng-flut{position:fixed;top:12px;right:12px;z-index:9999;background:#fff;color:#12281A;border-color:rgba(0,0,0,.15);box-shadow:0 2px 10px rgba(0,0,0,.12)}' +
-    '@media (max-width:700px){.gs-lng-flut{top:auto;bottom:14px;right:14px}}' +
+    '.gs-flut{position:fixed;top:12px;right:12px;z-index:9999;display:flex;align-items:center;gap:8px}' +
+    '.gs-flut .gs-lng,.gs-flut .gs-tema{background:var(--surface,#fff);color:var(--ink,#12281A);border-color:var(--line,rgba(0,0,0,.15));box-shadow:0 2px 10px rgba(0,0,0,.12);opacity:1}' +
+    ':root[data-theme="dark"] .gs-flut .gs-lng,:root[data-theme="dark"] .gs-flut .gs-tema{background:#0F1A2C;color:#E6EEF9;border-color:#22324B;box-shadow:0 2px 10px rgba(0,0,0,.5)}:root[data-theme="dark"] .gs-lng option{color:#E6EEF9;background:#0F1A2C}' +
+    '@media (max-width:700px){.gs-flut{top:auto;bottom:14px;right:14px}}' +
+    '@media print{.gs-flut{display:none!important}}' +
     '@media print{.gs-lng,.gs-lng-flut{display:none!important}}';
   function estilo(){
     if(document.getElementById('gs-lng-css')) return;
@@ -307,6 +310,8 @@
     for(var k in LINGUAS) h += '<option value="' + k + '"' + (k === lingua ? ' selected' : '') + '>' + (curto ? '🌐 ' + k.toUpperCase() : k.toUpperCase() + ' · ' + LINGUAS[k]) + '</option>';
     return h + '</select>';
   }
+  // v6.16: nas páginas que carregam o tema.js, o botão claro/escuro acompanha o selector de língua
+  function tema(){ return window.GSTema ? window.GSTema.botao() : ''; }
   function mudar(l){
     if(!LINGUAS[l]) return;
     try{ localStorage.setItem('gs_lingua', l); }catch(e){}
@@ -315,9 +320,9 @@
   }
   function montarFlutuante(){
     if(!flutuante || document.querySelector('.gs-lng')) return;
-    var d = document.createElement('div');
-    d.innerHTML = seletor('gs-lng-flut');
-    document.body.appendChild(d.firstChild);
+    var d = document.createElement('div'); d.className = 'gs-flut'; d.setAttribute('data-noi18n', '');
+    d.innerHTML = tema() + seletor('');
+    document.body.appendChild(d);
   }
 
   function iniciar(){
@@ -325,6 +330,28 @@
     comecar();
     if(pronto()){ aplicar(document); }
     montarFlutuante();
+    plurais();
+  }
+  /* v6.16 · em português, os «(s)» passam a singular ou plural conforme o número que vem antes */
+  function plural(txt){
+    return txt.replace(/(\d[\d\s.,]*)(\s+)([^\s()\d]+)\(s\)(\/[^\s()\d]+\(s\))?/g, function(_, n, esp, palavra, segunda){
+        var um = parseFloat(String(n).replace(/\s/g, '').replace(',', '.')) === 1, r = n + esp + palavra + (um ? '' : 's');
+        if(segunda) r += '/' + segunda.slice(1, -3) + (um ? '' : 's');
+        return r; })
+      .replace(/([A-Za-zÀ-ÿ]+)\(s\)/g, '$1s');
+  }
+  function pluralNo(no){
+    if(no.nodeType === 3){ if(no.nodeValue.indexOf('(s)') >= 0){ var t = plural(no.nodeValue); if(t !== no.nodeValue) no.nodeValue = t; } return; }
+    if(no.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(no.nodeName)) return;
+    var w = document.createTreeWalker(no, NodeFilter.SHOW_TEXT, null), x, L = [];
+    while((x = w.nextNode())) if(x.nodeValue.indexOf('(s)') >= 0 && !(x.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(x.parentNode.nodeName))) L.push(x);
+    for(var i = 0; i < L.length; i++){ var t2 = plural(L[i].nodeValue); if(t2 !== L[i].nodeValue) L[i].nodeValue = t2; }
+  }
+  function plurais(){
+    if(lingua !== 'pt' || !window.MutationObserver || !document.body) return;
+    pluralNo(document.body);
+    new MutationObserver(function(ms){ for(var i = 0; i < ms.length; i++){ var m = ms[i]; if(m.type === 'characterData') pluralNo(m.target); else for(var k = 0; k < m.addedNodes.length; k++) pluralNo(m.addedNodes[k]); } })
+      .observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   var aObservar = false;
   function comecar(){ if(!aObservar && pronto()){ aObservar = true; observar(document); aplicar(document); } }
@@ -337,7 +364,7 @@
     local: LOCAIS[lingua],
     t: traduzir,
     aplicar: function(alvo){ aplicar(alvo || document); },
-    seletor: function(){ estilo(); return seletor(''); },
+    seletor: function(){ estilo(); return seletor('') + tema(); },
     mudar: mudar,
     _pronto: comecar
   };

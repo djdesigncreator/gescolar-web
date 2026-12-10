@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* v6.8: esta página não pode ser aberta dentro de outra (protecção contra cliques enganados) */try{ if(window.top!==window.self){ window.top.location=window.self.location.href; } }catch(e){ document.documentElement.style.display="none"; }</script>
+<script src="tema.js"></script>
 <script src="i18n.js" charset="utf-8"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B2A4A">
@@ -46,7 +47,7 @@ body{background:var(--bg);margin:0}
   .pt-nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11.5px var(--f-body);color:var(--muted);padding:6px 0;cursor:pointer;position:relative}
   .pt-nav button svg{width:22px;height:22px}
   .pt-nav button.on{color:var(--blue)}
-  .pt-nav .bdg{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+  .pt-nav .bdg{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:var(--on-solid,#fff);font-size:10px;display:grid;place-items:center;padding:0 4px}
 }
 .pt-hero{border-radius:16px;padding:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;gap:14px;align-items:center;margin-bottom:14px}
 .pt-hero .av{width:52px;height:52px;font-size:18px;flex:none}
@@ -686,7 +687,7 @@ function esperar(r, met){
 }
 function sucesso(x, met, pid){
   S.sel={};
-  modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;color:#fff">'+ic('check','width="30" height="30"')+'</div>'+
+  modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;color:var(--on-solid,#fff)">'+ic('check','width="30" height="30"')+'</div>'+
     '<h3 style="margin-top:14px;font-size:20px">Pagamento confirmado</h3><p class="muted">'+mt(x.valor)+' · '+esc((METODO[met]||[met])[0])+'<br>Factura-recibo <b class="mono" style="color:var(--ink)">'+esc(x.documento||'')+'</b></p></div>'+
     '<div class="modal-f"><button class="btn" id="s-pdf">'+ic('download')+'Recibo PDF</button><button class="btn pri" id="s-ok">Concluir</button></div>');
   $('#s-pdf').onclick=function(){ abrirRecibo(pid); };

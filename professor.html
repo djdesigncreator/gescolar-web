@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* v6.8: esta página não pode ser aberta dentro de outra (protecção contra cliques enganados) */try{ if(window.top!==window.self){ window.top.location=window.self.location.href; } }catch(e){ document.documentElement.style.display="none"; }</script>
+<script src="tema.js"></script>
 <script src="i18n.js" charset="utf-8"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B2A4A">
@@ -48,7 +49,7 @@ body{background:var(--bg);margin:0}
   .pt-nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 11.5px var(--f-body);color:var(--muted);padding:6px 0;cursor:pointer;position:relative}
   .pt-nav button svg{width:22px;height:22px}
   .pt-nav button.on{color:var(--blue)}
-  .pt-nav .bdg{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+  .pt-nav .bdg{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:var(--on-solid,#fff);font-size:10px;display:grid;place-items:center;padding:0 4px}
 }
 .pt-hero{border-radius:16px;padding:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;gap:14px;align-items:center;margin-bottom:14px}
 .pt-hero .av{width:52px;height:52px;font-size:18px;flex:none}
@@ -181,7 +182,7 @@ try{ if(window.GSOffline) GSOffline.instalar(); }catch(eOff2){}
 function api(rota,corpo){
   if(OFF) return OFF.api(rota,corpo);
   return fetch(PROXY+rota,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SES.token},body:JSON.stringify(corpo||{})})
-    .then(function(r){ return r.json().catch(function(){ return {ok:false,erro:'Resposta inválida do servidor.'}; }).then(function(d){ if(r.status===401) sair(); return d; }); })
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,erro:'Resposta inválida do servidor.'}; }).then(function(d){ if(r.status===401) sair(); if(d&&d.so_consulta&&!document.getElementById('faixa-as')){ var f=document.createElement('div'); f.id='faixa-as'; f.className='faixa-as bad'; f.setAttribute('role','status'); f.innerHTML='<div><b>A escola está só em consulta</b><span>A subscrição do Gescolar terminou. Pode consultar tudo, mas não registar nem alterar. Fale com a Direcção.</span></div>'; document.body.insertBefore(f,document.body.firstChild); } return d; }); })
     .catch(function(){ return {ok:false,erro:'Sem ligação ao servidor. Verifique a internet e tente de novo.'}; });
 }
 function hojeLocal(){ var n=new Date(); return { data:n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'), dia:n.getDay() }; }

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* v6.8: esta página não pode ser aberta dentro de outra (protecção contra cliques enganados) */try{ if(window.top!==window.self){ window.top.location=window.self.location.href; } }catch(e){ document.documentElement.style.display="none"; }</script>
+<script src="tema.js"></script>
 <script src="i18n.js" charset="utf-8"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Direcção · Gescolar</title>
@@ -22,7 +23,7 @@
 .passo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
 .passo:last-child{border-bottom:0}
 .passo .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-weight:700;border:2px solid var(--line);color:var(--muted)}
-.passo.feito .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.passo.feito .n{background:var(--ok);border-color:var(--ok);color:var(--on-solid,#fff)}
 .passo.agora .n{background:var(--sun);border-color:var(--sun);color:#2c2000}
 .passo b{display:block;font-size:15.5px}
 .passo small{color:var(--muted)}
@@ -190,7 +191,7 @@ function codigoCurto(n){ var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var
 function api(rota, corpo){
   if(OFF) return OFF.api(rota, corpo);
   return fetch(PROXY+rota, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+SES.token}, body:JSON.stringify(corpo||{}) })
-    .then(function(r){ return r.json().catch(function(){ return {ok:false,erro:'Resposta inválida do servidor.'}; }).then(function(d){ if(r.status===401){ sair(); } return d; }); })
+    .then(function(r){ return r.json().catch(function(){ return {ok:false,erro:'Resposta inválida do servidor.'}; }).then(function(d){ if(r.status===401){ sair(); } if(d&&d.so_consulta){ try{ soConsultaAgora(); toast('Não foi gravado: a escola está só em consulta. Renove a assinatura.'); }catch(e){} } return d; }); })
     .catch(function(){ return {ok:false, erro:'Sem ligação ao servidor. Verifique a internet e tente de novo.'}; });
 }
 
@@ -230,7 +231,7 @@ function casca(){
       : '<div class="school"><strong>'+esc(e.nome||'')+'</strong><span>'+esc((e.subdominio||'')+'.gescolar.co.mz · '+(e.ano||''))+'</span></div>')+
     '<nav class="nav">'+navLista().filter(function(n){ return S.papel==='Direccao' || (!n[4] && !(n.length===1 && n[0]==='Conta')); }).map(function(n){ if(n.length===1) return '<div class="grp">'+n[0]+'</div>';
       if(n[3]) return '<button class="soon" type="button" tabindex="-1">'+ic(n[2])+'<span>'+n[1]+'</span><span class="em-breve">em breve</span></button>';
-      return '<button type="button" class="'+(S.pag===n[0]?'on':'')+'" data-go="'+n[0]+'">'+ic(n[2])+'<span>'+n[1]+'</span></button>'; }).join('')+'</nav>'+
+      return '<button type="button" class="'+(S.pag===n[0]?'on':'')+'" data-go="'+n[0]+'" title="'+n[1]+'"'+(S.pag===n[0]?' aria-current="page"':'')+'>'+ic(n[2])+'<span>'+n[1]+'</span></button>'; }).join('')+'</nav>'+
     '</aside>'+
     '<div class="main"><header class="top"><button class="menu-btn" id="menu" aria-label="Menu">'+ic('menu','width="18" height="18"')+'</button>'+
     '<div class="top-title">'+ic('layers','width="16" height="16" style="color:var(--blue)"')+'Área da Direcção'+((S.escolas||[]).length>1?' · <b class="esc-top">'+esc(e.nome||'')+'</b>':'')+'</div>'+
@@ -238,7 +239,7 @@ function casca(){
     '<div class="top-r"><button type="button" class="top-seg" id="seguro" title="Dados seguros · protegidos e só da sua escola">'+CADEADO+'<span>Dados seguros</span></button>'+GSI18n.seletor()+
     '<div class="top-me" title="'+esc(S.nome||'')+'">'+av(S.nome||'?')+'<div class="who"><strong>'+esc(S.nome)+'</strong><span>'+(S.papel==='Direccao'?'Direcção':'Secretaria')+'</span></div></div>'+
     '<a class="top-sair" href="#" id="sair" title="Sair">'+ic('out','width="15" height="15"')+'<span>Sair</span></a></div>'+
-    '</header><main class="page" id="page"></main></div></div>';
+    '</header>'+faixaAssinatura(e)+'<main class="page" id="page"></main></div></div>';
   $('#sair').onclick=function(ev){ ev.preventDefault(); sair(); };
   $('#seguro').onclick=seguroModal;
   var es=$('#esc-sel'); if(es) es.onclick=escolasModal;
@@ -249,6 +250,16 @@ function casca(){
 }
 function navPos(v){ var n=document.querySelector('#side .nav'); if(!n) return 0; if(v===undefined) return n.scrollTop; n.style.scrollBehavior='auto'; n.scrollTop=v; n.style.scrollBehavior=''; return v; }
 function navMostrar(){ var n=document.querySelector('#side .nav'), b=n&&n.querySelector('button.on'); if(!b) return; var r=b.getBoundingClientRect(), q=n.getBoundingClientRect(); if(r.top<q.top||r.bottom>q.bottom) navPos(n.scrollTop+(r.top-q.top)-(q.height-r.height)/2); }
+/* v6.17 · subscrição: aviso 5 dias antes e, depois de terminar, a escola fica só em consulta */
+function faixaAssinatura(e){
+  var s=(e&&e.situacao)||{}, dir=S.papel==='Direccao', teste=s.estado==='teste'||(s.estado==='expirada'&&!e.valida_ate), oque=teste?'O período de teste':'A subscrição';
+  var bot=dir?'<button type="button" class="btn sm" data-go3="assinatura">Renovar agora</button>':'';
+  if(s.estado==='expirada') return '<div class="faixa-as bad" id="faixa-as" role="status">'+CADEADO+'<div><b>'+oque+' terminou · a escola está só em consulta</b><span>Pode entrar e ver tudo, mas não registar nem alterar dados. '+(dir?'Renove para voltar a trabalhar.':'Fale com a Direcção para renovar.')+'</span></div>'+bot+'</div>';
+  if((s.estado==='activa'||s.estado==='teste') && s.dias!=null && s.dias<=5) return '<div class="faixa-as warn" id="faixa-as" role="status"><div><b>'+oque+(s.dias<=0?' termina hoje':' termina em '+s.dias+(s.dias===1?' dia':' dias'))+' · '+esc(data(s.ate))+'</b><span>Depois dessa data a escola fica só em consulta, até renovar.</span></div>'+bot+'</div>';
+  return '';
+}
+function soConsultaAgora(){ if(S.escola&&S.escola.situacao&&S.escola.situacao.estado==='expirada') return; if(S.escola){ S.escola.situacao=Object.assign({},S.escola.situacao||{}, {estado:'expirada'}); }
+  var h=document.querySelector('.main>.top'); if(h && !document.getElementById('faixa-as')) h.insertAdjacentHTML('afterend',faixaAssinatura(S.escola||{situacao:{estado:'expirada'}})); }
 function ir(p){ S.pag=p; try{ history.replaceState(null,'','#'+p); }catch(e){} var pos=navPos(); casca(); navPos(pos); navMostrar(); window.scrollTo(0,0); }
 function aCarregar(){ $('#page').innerHTML='<div class="carregar"><div class="spinner"></div>A carregar…</div>'; }
 function ph(eb,t,sub,acc){ return '<div class="ph"><div><div class="eyebrow">'+eb+'</div><h1>'+t+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div><div class="actions">'+(acc||'')+'</div></div>'; }
@@ -353,7 +364,7 @@ function pPainel(){
       ['instruendos','Inscrever os instruendos','Cada inscrição cria as prestações e envia o número ao instruendo por SMS.',c.instruendos,'instruendo','instruendos']]:[
       ['turmas','Criar as turmas e salas','Cada turma tem o nível, o turno, a sala e a propina mensal.',c.turmas,'turma'],
       ['disciplinas','Criar as disciplinas','Pode carregar o currículo modelo de cada nível e ajustar depois.',c.disciplinas,'disciplina'],
-      ['professores','Registar os professores','Com as disciplinas que cada um pode dar e o telemóvel para entrar.',c.professores,'professor'],
+      ['professores','Registar os professores','Com as disciplinas que cada um pode dar e o telemóvel para entrar.',c.professores,'professor','professores'],
       ['estudantes','Matricular os estudantes','Cada estudante recebe o número e fica ligado ao encarregado.',c.estudantes,'estudante']];
     var prox=-1; passos.forEach(function(p,i){ if(prox<0 && !p[3]) prox=i; });
     var falta=passos.filter(function(p){ return !p[3]; }).length;
@@ -451,7 +462,7 @@ function indicadores(fresco){
 
 function vazio(i,t,s){ return '<section class="card card-b" style="text-align:center;padding:40px 20px"><div style="width:56px;height:56px;border-radius:14px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;margin:0 auto 12px">'+ic(i,'width="26" height="26"')+'</div><h3 style="font-size:18px">'+t+'</h3><p class="muted" style="margin:6px auto 0;max-width:46ch">'+s+'</p></section>'; }
 function confirmar(tit,sub,fn){
-  modal('<div class="modal-h"><h3>'+tit+'</h3></div><div class="modal-b"><p style="margin:0" class="muted">'+sub+'</p><div id="cf-err"></div></div><div class="modal-f"><button class="btn" data-fechar>Cancelar</button><button class="btn pri danger" id="cf-ok" style="background:var(--bad);border-color:var(--bad);color:#fff">Apagar</button></div>');
+  modal('<div class="modal-h"><h3>'+tit+'</h3></div><div class="modal-b"><p style="margin:0" class="muted">'+sub+'</p><div id="cf-err"></div></div><div class="modal-f"><button class="btn" data-fechar>Cancelar</button><button class="btn pri danger" id="cf-ok" style="background:var(--bad);border-color:var(--bad);color:var(--on-solid,#fff)">Apagar</button></div>');
   $('#cf-ok').onclick=function(){ aGravar(this,true); fn(this); };
 }
 // TURMAS (v5.26): ensino geral → classes → turmas · técnico e superior → cursos → ano → turmas
@@ -812,7 +823,7 @@ function pPropinas(){
        semProp? vazio('wallet','Gere as mensalidades do ano','Clique em "Gerar mensalidades". O Gescolar cria uma mensalidade por mês para cada estudante, com o valor da turma.') :
        '<section class="card"><div class="tbl-wrap"><table><thead><tr><th>Estudante</th><th style="min-width:330px">Mensalidades</th><th class="r">Em dívida</th><th></th></tr></thead><tbody>'+
         L.map(function(e){ return '<tr><td><div class="person">'+av(e.nome)+'<div><b>'+esc(e.nome)+'</b><small>'+esc(tm[e.turma]?tm[e.turma].nome:'')+' · <span class="mono">'+esc(e.numero||'')+'</span></small></div></div></td>'+
-          '<td><div style="display:flex;gap:3px;flex-wrap:wrap">'+e.propinas.filter(function(p){return p.tipo==='propina';}).map(function(p){ var c=p.estado==='paga'?'var(--ok)':p.estado==='atrasada'?'var(--bad)':'var(--line)', fg=p.estado==='aberta'?'var(--muted)':'#fff';
+          '<td><div style="display:flex;gap:3px;flex-wrap:wrap">'+e.propinas.filter(function(p){return p.tipo==='propina';}).map(function(p){ var c=p.estado==='paga'?'var(--ok)':p.estado==='atrasada'?'var(--bad)':'var(--line)', fg=p.estado==='aberta'?'var(--muted)':'var(--on-solid,#fff)';
             return '<span title="'+esc(MESES_L[p.mes]||'')+': '+(p.estado==='paga'?'paga':p.estado==='atrasada'?'em atraso · '+mt(p.total):'por vencer')+'" style="min-width:34px;text-align:center;font-size:11px;font-weight:700;padding:3px 4px;border-radius:5px;background:'+c+';color:'+fg+'">'+MESES_C[p.mes]+'</span>'; }).join('')+'</div>'+
             e.propinas.filter(function(p){ return p.tipo!=='propina' && p.estado!=='paga'; }).map(function(p){ return '<div class="extra-l"><span>'+esc(p.descricao||'Outro valor')+'</span><b class="mono">'+mt(p.total)+'</b></div>'; }).join('')+'</td>'+
           '<td class="r"><b class="num" style="color:'+(e.divida?'var(--bad)':'inherit')+'">'+(e.divida?mt(e.divida):'—')+'</b></td>'+
@@ -859,26 +870,42 @@ function formNovaEscola(d){
       fechar(); toast('Escola '+r.nome+' criada. Código da escola: '+r.subdominio); escolasModal(); }); };
 }
 /* ---------- v6.11 · taxas de inscrição e de matrícula (configuração da escola) ---------- */
-function taxasCard(c){ var T=c.taxas=c.taxas||{inscricao:{},matricula:{}};
+function outraLinha(o,pode){ o=o||{};
+  return '<div class="tx-o" data-oid="'+esc(o.id||'')+'"><div class="tx-o1"><label class="field">Nome da cobrança<input class="inp tx-on" maxlength="60" placeholder="Ex.: Uniforme" value="'+esc(o.nome||'')+'"'+(pode?'':' disabled')+'></label>'+
+    '<label class="field">Valor<span class="inp-mt"><input class="inp mono tx-ov" type="number" min="1" step="50" placeholder="0" value="'+(o.valor||'')+'"'+(pode?'':' disabled')+'><em>MT</em></span></label>'+
+    (pode?'<button type="button" class="icon-btn tx-od" title="Remover esta cobrança" aria-label="Remover esta cobrança">'+ic('x')+'</button>':'')+'</div>'+
+    '<div class="tx-o2"><div class="field">Quem paga<div class="seg-b" data-oq="'+(o.quando==='novos'?'novos':'todos')+'"><button type="button" data-q="todos" class="'+(o.quando==='novos'?'':'on')+'">Todos, em cada ano</button><button type="button" data-q="novos" class="'+(o.quando==='novos'?'on':'')+'">Só quem entra de novo</button></div></div>'+
+    '<div class="field">Para concluir a matrícula<div class="seg-b" data-oo="'+(o.obrigatoria?'1':'0')+'"><button type="button" data-o="1" class="'+(o.obrigatoria?'on':'')+'">Pagamento obrigatório</button><button type="button" data-o="0" class="'+(o.obrigatoria?'':'on')+'">Pode pagar depois</button></div></div></div></div>'; }
+function taxasCard(c){ var T=c.taxas=c.taxas||{inscricao:{},matricula:{}}; var OUT=T.outras||[], pode=S.papel==='Direccao';
   function um(k,nome,expl){ var t=T[k]||{};
     return '<div class="tx-cfg" data-tx="'+k+'"><div><b>'+nome+'</b><div class="small muted">'+expl+'</div></div>'+
       '<div class="seg-b"><button type="button" data-txa="0" class="'+(t.activa?'':'on')+'">Não cobra</button><button type="button" data-txa="1" class="'+(t.activa?'on ok':'')+'">Cobra</button></div>'+
       '<div class="tx-det" style="'+(t.activa?'':'display:none')+'"><label class="field">Valor<span class="inp-mt"><input class="inp mono tx-v" type="number" min="1" step="50" placeholder="0" value="'+(t.valor||'')+'"><em>MT</em></span></label>'+
       '<div class="field">Para concluir a matrícula<div class="seg-b"><button type="button" data-txo="1" class="'+(t.obrigatoria?'on':'')+'">Pagamento obrigatório</button><button type="button" data-txo="0" class="'+(t.obrigatoria?'':'on')+'">Pode pagar depois</button></div></div></div></div>'; }
-  return '<section class="card card-b" style="margin-bottom:16px"><div class="eyebrow" style="margin-bottom:10px">Taxas de inscrição e de matrícula</div>'+
+  return '<section class="card card-b" style="margin-bottom:16px"><div class="eyebrow" style="margin-bottom:10px">Taxas e cobranças da matrícula</div>'+
     um('inscricao','Taxa de inscrição','Paga por quem entra de novo na escola. Não se cobra nas renovações.')+um('matricula','Taxa de matrícula','Paga em cada ano lectivo, por estudantes novos e nas renovações.')+
-    (S.papel==='Direccao'?'<div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn pri" id="tx-ok">'+ic('save')+'Guardar taxas</button><span class="small muted">Valem na matrícula feita na escola e na inscrição online.</span></div>':'<p class="small muted" style="margin:10px 0 0">Só a Direcção pode alterar as taxas.</p>')+'<div id="tx-err"></div></section>'; }
+    '<div class="tx-out"><div class="tx-out-h"><div><b>Outras cobranças da matrícula</b><div class="small muted">Uniforme, material, cartão de estudante, seguro ou outra. Entram na conta do estudante quando é matriculado.</div></div>'+(pode?'<button type="button" class="btn" id="tx-mais">'+ic('plus')+'Nova cobrança</button>':'')+'</div>'+
+      '<div id="tx-lista">'+OUT.map(function(o){ return outraLinha(o,pode); }).join('')+'</div><p class="small muted" id="tx-vazio" style="margin:8px 0 0;'+(OUT.length?'display:none':'')+'">Ainda não há outras cobranças.'+(pode?' Clique em «Nova cobrança» para criar a primeira.':'')+'</p></div>'+
+    (S.papel==='Direccao'?'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px"><button class="btn pri" id="tx-ok">'+ic('save')+'Guardar cobranças</button><span class="small muted">As taxas valem na matrícula feita na escola e na inscrição online. As outras cobranças ficam na conta do estudante e pagam-se na escola ou na aplicação.</span></div>':'<p class="small muted" style="margin:10px 0 0">Só a Direcção pode alterar as taxas.</p>')+'<div id="tx-err"></div></section>'; }
 function ligarTaxas(c){ var T=c.taxas;
   $$('[data-tx]').forEach(function(box){ var k=box.getAttribute('data-tx'), t=T[k]=T[k]||{};
     $$('[data-txa]',box).forEach(function(b){ b.onclick=function(){ t.activa=b.getAttribute('data-txa')==='1'; $$('[data-txa]',box).forEach(function(x){ x.className=(x===b?(t.activa?'on ok':'on'):''); }); $('.tx-det',box).style.display=t.activa?'':'none'; if(t.activa) $('.tx-v',box).focus(); }; });
     $$('[data-txo]',box).forEach(function(b){ b.onclick=function(){ t.obrigatoria=b.getAttribute('data-txo')==='1'; $$('[data-txo]',box).forEach(function(x){ x.classList.toggle('on',x===b); }); }; });
     $('.tx-v',box).oninput=function(){ t.valor=this.value; }; });
-  var ok=$('#tx-ok'); if(ok) ok.onclick=function(){ aGravar(ok,true); api('/taxas-guardar',{taxas:T}).then(function(r){ aGravar(ok,false); if(!r.ok){ $('#tx-err').innerHTML=erroCaixa(r.erro); return; } $('#tx-err').innerHTML=''; c.taxas=r.taxas; toast('Taxas guardadas'); }); };
+  function ligarOutra(box){
+    $$('[data-q]',box).forEach(function(b){ b.onclick=function(){ b.parentNode.setAttribute('data-oq',b.getAttribute('data-q')); $$('[data-q]',box).forEach(function(x){ x.classList.toggle('on',x===b); }); }; });
+    $$('[data-o]',box).forEach(function(b){ b.onclick=function(){ b.parentNode.setAttribute('data-oo',b.getAttribute('data-o')); $$('[data-o]',box).forEach(function(x){ x.classList.toggle('on',x===b); }); }; });
+    var d=$('.tx-od',box); if(d) d.onclick=function(){ box.remove(); $('#tx-vazio').style.display=$$('.tx-o').length?'none':''; }; }
+  $$('.tx-o').forEach(ligarOutra);
+  var mais=$('#tx-mais'); if(mais) mais.onclick=function(){ if($$('.tx-o').length>=10){ $('#tx-err').innerHTML=erroCaixa('Pode criar até 10 outras cobranças.'); return; } var d=document.createElement('div'); d.innerHTML=outraLinha({},true); var box=d.firstChild; $('#tx-lista').appendChild(box); ligarOutra(box); $('#tx-vazio').style.display='none'; $('.tx-on',box).focus(); };
+  function outrasLidas(){ return $$('.tx-o').map(function(box){ return {id:box.getAttribute('data-oid'), nome:$('.tx-on',box).value.trim(), valor:$('.tx-ov',box).value, quando:$('[data-oq]',box).getAttribute('data-oq'), obrigatoria:$('[data-oo]',box).getAttribute('data-oo')==='1'}; }); }
+  var ok=$('#tx-ok'); if(ok) ok.onclick=function(){ aGravar(ok,true); api('/taxas-guardar',{taxas:T, outras:outrasLidas()}).then(function(r){ aGravar(ok,false); if(!r.ok){ $('#tx-err').innerHTML=erroCaixa(r.erro); return; } $('#tx-err').innerHTML=''; c.taxas=r.taxas; T=r.taxas;
+    $('#tx-lista').innerHTML=(r.taxas.outras||[]).map(function(o){ return outraLinha(o,true); }).join(''); $$('.tx-o').forEach(ligarOutra); $('#tx-vazio').style.display=(r.taxas.outras||[]).length?'none':''; toast('Cobranças guardadas'); }); };
 }
 /* ---------- v6.10 · acrescentar um valor a um estudante, com referência ---------- */
 function formExtra(e, depois){
   var SUG=['Repetição de módulo','Repetição de disciplina','Exame de recorrência','Exame especial','Uniforme','Material escolar','Declaração ou certificado','Cartão de estudante'];
-  var pend=(e.propinas||[]).filter(function(p){ return (p.tipo==='extra'||p.tipo==='repeticao') && p.estado!=='paga'; });
+  var pend=(e.propinas||[]).filter(function(p){ return (p.tipo==='extra'||p.tipo==='repeticao'||p.tipo==='taxa') && p.estado!=='paga'; });
   var d15=new Date(Date.now()+15*864e5), venc=d15.getFullYear()+'-'+String(d15.getMonth()+1).padStart(2,'0')+'-'+String(d15.getDate()).padStart(2,'0');
   var hj=new Date(), hoje=hj.getFullYear()+'-'+String(hj.getMonth()+1).padStart(2,'0')+'-'+String(hj.getDate()).padStart(2,'0');
   modal('<div class="modal-h"><h3>Acrescentar valor · '+esc(e.nome)+'</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b">'+
@@ -1190,7 +1217,7 @@ function reciboProvisorioHTML(prov, valor, e, itens){ var E=S.escola||{};
     '<p style="margin-top:14px">Este documento comprova a entrega do valor acima. <b>Não substitui a factura-recibo</b>, que será emitida com número definitivo assim que a escola tiver ligação à internet.</p>'+
     '<div class="ass"><div>A Secretaria</div><div>O(A) Encarregado(a)</div></div>'; }
 function sucessoProvisorio(prov, valor, e, itens){
-  modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--warn);display:grid;place-items:center;margin:0 auto;color:#fff">'+ic('check','width="30" height="30"')+'</div>'+
+  modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--warn);display:grid;place-items:center;margin:0 auto;color:var(--on-solid,#fff)">'+ic('check','width="30" height="30"')+'</div>'+
     '<h3 style="margin-top:14px;font-size:20px">Pagamento guardado neste aparelho</h3><p class="muted">'+mt(valor)+' · Numerário<br>Recibo provisório <b class="mono" style="color:var(--ink)">'+esc(prov)+'</b></p>'+
     '<p class="small muted" style="margin:8px 0 0">Sem internet. A factura-recibo com número definitivo é emitida sozinha quando a rede voltar. Não feche a sessão antes disso.</p></div>'+
     '<div class="modal-f"><button class="btn" id="s-prov">'+ic('download')+'Imprimir recibo provisório</button><button class="btn pri" data-fechar>Fechar</button></div>');
@@ -1198,7 +1225,7 @@ function sucessoProvisorio(prov, valor, e, itens){
   $$('[data-fechar]').forEach(function(b){ b.onclick=function(){ fechar(); voltarCobranca(); }; });
 }
 function sucessoPag(doc, valor, met, pid){
-  modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;color:#fff">'+ic('check','width="30" height="30"')+'</div>'+
+  modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;color:var(--on-solid,#fff)">'+ic('check','width="30" height="30"')+'</div>'+
     '<h3 style="margin-top:14px;font-size:20px">Pagamento confirmado</h3><p class="muted">'+mt(valor)+' · '+esc((METODO[met]||[met])[0])+'<br>Factura-recibo <b class="mono" style="color:var(--ink)">'+esc(doc||'')+'</b></p></div>'+
     '<div class="modal-f"><button class="btn" id="s-f">Ver facturas</button>'+(pid?'<button class="btn" id="s-pdf">'+ic('download')+'Recibo PDF</button>':'')+'<button class="btn pri" data-fechar>Fechar</button></div>');
   $('#s-f').onclick=function(){ fechar(); ir('facturas'); };
@@ -2479,7 +2506,7 @@ function novaPessoa(){
     var btn=this; aGravar(btn,true);
     api('/equipa-criar',{nome:$('#q-n').value, email:$('#q-e').value, telefone:$('#q-t').value, papel:$('#q-p').value}).then(function(r){
       if(!r.ok){ aGravar(btn,false); $('#q-err').innerHTML=erroCaixa(r.erro); return; }
-      modal('<div class="modal-b" style="text-align:center;padding:24px 20px"><div style="width:60px;height:60px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;color:#fff">'+ic('check','width="28" height="28"')+'</div><h3 style="margin-top:12px">Conta criada</h3><p class="muted">'+(r.sms?'Enviámos um SMS com o link para criar a palavra-passe.':'O SMS não foi enviado. Envie este link à pessoa:')+'</p><input class="inp mono" readonly value="'+esc(r.link)+'" style="width:100%;font-size:12.5px"></div><div class="modal-f"><button class="btn pri" data-fechar>Fechar</button></div>');
+      modal('<div class="modal-b" style="text-align:center;padding:24px 20px"><div style="width:60px;height:60px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;color:var(--on-solid,#fff)">'+ic('check','width="28" height="28"')+'</div><h3 style="margin-top:12px">Conta criada</h3><p class="muted">'+(r.sms?'Enviámos um SMS com o link para criar a palavra-passe.':'O SMS não foi enviado. Envie este link à pessoa:')+'</p><input class="inp mono" readonly value="'+esc(r.link)+'" style="width:100%;font-size:12.5px"></div><div class="modal-f"><button class="btn pri" data-fechar>Fechar</button></div>');
       $$('[data-fechar]').forEach(function(b){ b.onclick=function(){ fechar(); pEquipa(); }; });
     });
   };
@@ -2488,10 +2515,10 @@ function novaPessoa(){
 /* ================= ASSINATURA DO GESCOLAR ================= */
 function seloSituacao(e){
   var s=(e&&e.situacao)||{}, st='margin-left:auto;cursor:pointer';
-  if(s.estado==='teste') return '<span class="pill info" style="'+st+'" data-go3="assinatura">Período de teste até '+esc(data(s.ate))+'</span>';
+  if(s.estado==='teste') return '<span class="pill '+(s.dias!=null&&s.dias<=5?'warn':'info')+'" style="'+st+'" data-go3="assinatura">Período de teste até '+esc(data(s.ate))+'</span>';
   if(s.estado==='activa' && s.dias!=null && s.dias<=7) return '<span class="pill warn" style="'+st+'" data-go3="assinatura">Assinatura termina a '+esc(data(s.ate))+'</span>';
   if(s.estado==='tolerancia') return '<span class="pill warn" style="'+st+'" data-go3="assinatura">Assinatura terminou · renove já</span>';
-  if(s.estado==='expirada') return '<span class="pill bad" style="'+st+'" data-go3="assinatura">Assinatura expirada · renove</span>';
+  if(s.estado==='expirada') return '<span class="pill bad" style="'+st+'" data-go3="assinatura">Só consulta · renove a assinatura</span>';
   return '<span style="margin-left:auto"></span>';
 }
 document.addEventListener('click',function(ev){ var b=ev.target.closest&&ev.target.closest('[data-go3]'); if(b) ir(b.getAttribute('data-go3')); });
@@ -2556,7 +2583,7 @@ function esperarAssinatura(r){
     api('/assinatura-estado',{id:r.id}).then(function(x){
       if(parado) return;
       if(x.ok && x.estado==='pago'){ parado=true; if(window.GSCheckout) GSCheckout.fechar();
-        modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;color:#fff">'+ic('check','width="30" height="30"')+'</div><h3 style="margin-top:14px">Assinatura renovada</h3><p class="muted">Válida até <b style="color:var(--ink)">'+data(x.valida_ate)+'</b>. Obrigado!</p></div><div class="modal-f"><button class="btn pri" id="w-ok">Concluir</button></div>');
+        modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;color:var(--on-solid,#fff)">'+ic('check','width="30" height="30"')+'</div><h3 style="margin-top:14px">Assinatura renovada</h3><p class="muted">Válida até <b style="color:var(--ink)">'+data(x.valida_ate)+'</b>. Obrigado!</p></div><div class="modal-f"><button class="btn pri" id="w-ok">Concluir</button></div>');
         $('#w-ok').onclick=function(){ fechar(); fetch(PROXY+'/sessao',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+SES.token}}).then(function(r){ return r.json(); }).then(function(d){ if(d.ok){ S.escola=d.escola; } casca(); }); }; return; }
       if(x.ok && (x.estado==='falhado'||x.estado==='expirado') && window.GSCheckout) GSCheckout.fechar();
       if(x.ok && (x.estado==='falhado'||x.estado==='expirado')){ var s=$('#w-st'); if(s) s.innerHTML='<b style="color:var(--bad)">O pagamento '+(x.estado==='falhado'?'falhou ou foi cancelado':'expirou')+'.</b> Pode tentar outra vez.'; return; }
@@ -2622,7 +2649,7 @@ function esperarRecargaSMS(r){
       if(parado) return;
       if(x.ok && x.estado==='pago'){ parado=true; if(window.GSCheckout) GSCheckout.fechar();
         if(S.escola && x.creditos!=null) S.escola.sms=x.creditos;
-        modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;color:#fff">'+ic('check','width="30" height="30"')+'</div><h3 style="margin-top:14px">'+grp(x.sms)+' SMS adicionados</h3><p class="muted">Saldo actual: <b style="color:var(--ink)">'+grp(x.creditos)+' SMS</b>. Obrigado!</p></div><div class="modal-f"><button class="btn pri" id="w-ok">Concluir</button></div>');
+        modal('<div class="modal-b" style="text-align:center;padding:26px 20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:0 auto;color:var(--on-solid,#fff)">'+ic('check','width="30" height="30"')+'</div><h3 style="margin-top:14px">'+grp(x.sms)+' SMS adicionados</h3><p class="muted">Saldo actual: <b style="color:var(--ink)">'+grp(x.creditos)+' SMS</b>. Obrigado!</p></div><div class="modal-f"><button class="btn pri" id="w-ok">Concluir</button></div>');
         $('#w-ok').onclick=function(){ fechar(); casca(); }; return; }
       if(x.ok && (x.estado==='falhado'||x.estado==='expirado') && window.GSCheckout) GSCheckout.fechar();
       if(x.ok && (x.estado==='falhado'||x.estado==='expirado')){ var s=$('#w-st'); if(s) s.innerHTML='<b style="color:var(--bad)">O pagamento '+(x.estado==='falhado'?'falhou ou foi cancelado':'expirou')+'.</b> Pode tentar outra vez.'; return; }
@@ -2699,7 +2726,7 @@ function formMatricula(pre){
       var sel=$('#m-turma'), pt=pre.turma||sel.value; sel.innerHTML='<option value="">Automática · a primeira com vaga'+(r.turmas_auto?' (cria a seguinte se estiverem cheias)':'')+'</option>'+r.turmas.map(function(t){ return '<option value="'+t.id+'"'+(t.id===pt?' selected':'')+'>'+esc(t.nome)+' · '+(t.vagas?t.vagas+' vaga(s)':'cheia')+' ('+t.estudantes+'/'+t.capacidade+')</option>'; }).join('');
       $('#m-th').textContent='Ano lectivo '+r.ano+(r.abertas?'':' · as matrículas estão fechadas')+'. Máximo '+r.turma_max+' alunos por turma.';
       var TX=r.taxas||[], ja={}; $$('.m-txr').forEach(function(k){ ja[k.value]=k.checked; });
-      $('#m-tx').innerHTML=TX.length?'<div class="tx-box"><div class="small" style="font-weight:700;margin-bottom:8px">Taxas desta matrícula</div>'+TX.map(function(t){ return '<label class="tx-l"><span><b>'+(t.k==='inscricao'?'Taxa de inscrição':'Taxa de matrícula')+'</b> · <span class="mono">'+mt(t.valor)+'</span>'+(t.obrigatoria?' <span class="pill warn">obrigatória</span>':' <span class="pill muted">pode pagar depois</span>')+'</span><span class="tx-c"><input type="checkbox" class="m-txr" value="'+t.k+'"'+(ja[t.k]?' checked':'')+'> Recebi agora</span></label>'; }).join('')+
+      $('#m-tx').innerHTML=TX.length?'<div class="tx-box"><div class="small" style="font-weight:700;margin-bottom:8px">Valores desta matrícula</div>'+TX.map(function(t){ return '<label class="tx-l"><span><b>'+(t.k==='inscricao'?'Taxa de inscrição':t.k==='matricula'?'Taxa de matrícula':esc(t.nome||'Outra cobrança'))+'</b> · <span class="mono">'+mt(t.valor)+'</span>'+(t.obrigatoria?' <span class="pill warn">obrigatória</span>':' <span class="pill muted">pode pagar depois</span>')+'</span><span class="tx-c"><input type="checkbox" class="m-txr" value="'+t.k+'"'+(ja[t.k]?' checked':'')+'> Recebi agora</span></label>'; }).join('')+
         '<p class="small muted" style="margin:8px 0 0">As que marcar ficam pagas com recibo. As outras ficam na conta do estudante, para pagar na escola ou na aplicação.</p></div>':'';
       DOCS=r.documentos; $('#m-docs').innerHTML=htmlDocs(DOCS,{},'md'); ligarDocs('md'); }); }
   $('#m-tipo').onchange=function(){ verAnt(); carregarOpcoes(); }; verAnt(); carregarOpcoes();
