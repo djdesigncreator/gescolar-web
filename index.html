@@ -284,6 +284,15 @@ footer nav a:hover{color:var(--blue)}
   .ev .h{display:none}
   .selo-topo{font-size:13.5px;text-align:left}
 }
+.integ{margin-top:28px;background:#fff;border:1px solid var(--line);border-radius:26px;padding:30px 28px}
+.integ-t h3{font-size:24px;line-height:1.2;margin:8px 0 8px}
+.integ-t p{color:var(--muted);max-width:760px;margin:0}
+.integ-c{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+.integ-k{border:1.5px solid var(--line);border-radius:18px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:6px}
+.integ-k b{font-size:17px}
+.integ-k span{color:var(--muted);font-size:14.5px;line-height:1.45}
+.integ-n{margin:16px 0 0;font-size:12.5px;color:var(--muted)}
+@media (max-width:860px){.integ{padding:24px 18px}.integ-c{grid-template-columns:1fr}.integ-t h3{font-size:21px}}
 </style>
 </head>
 <body>
@@ -499,7 +508,16 @@ footer nav a:hover{color:var(--blue)}
       <div class="func rv"><div class="ic l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg></div><h3>Duas escolas, uma conta</h3><p>No plano Pro, a mesma Direcção gere duas escolas e muda de uma para a outra num clique. Os dados de cada escola ficam separados.</p></div>
       <div class="func rv"><div class="ic r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></div><h3>Média ou percentagem</h3><p>Avalie em valores (0 a 20) ou por somatório, em que cada teste e trabalho vale uma parte de 100. As pautas mostram sempre a equivalência em valores.</p></div>
       <div class="func rv"><div class="ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg></div><h3>Inscrição e matrícula</h3><p>Cobre taxa de inscrição, taxa de matrícula, as duas ou nenhuma. Cada escola define o valor e se o pagamento é obrigatório para matricular.</p></div>
-      <div class="func rv"><div class="ic y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div><h3>Multas à sua medida</h3><p>Defina o prazo de pagamento e até 5 níveis de multa por dias de atraso, ou nenhuma. O Gescolar aplica tudo sozinho.</p></div>
+      <div class="func rv"><div class="ic y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div><h3>Multas à sua medida</h3><p>Defina o prazo de pagamento e até 5 níveis de multa por dias de atraso, em meticais ou em percentagem, ou nenhuma. O Gescolar aplica tudo sozinho.</p></div>
+    </div>
+    <div class="integ rv" id="facturacao">
+      <div class="integ-t"><span class="eyebrow">Facturação fiscal</span><h3>Ligue o Gescolar ao programa de facturação da escola.</h3><p>Cada pagamento confirmado no Gescolar gera o documento fiscal no programa que a escola usa perante as Finanças. O número do documento fica guardado junto do pagamento e aparece no recibo.</p></div>
+      <div class="integ-c">
+        <div class="integ-k"><b>Primavera</b><span>Para escolas com Primavera V10 (com Web API) ou Jasmin. A ligação é configurada com o técnico que dá assistência à escola.</span></div>
+        <div class="integ-k"><b>Zumbo Cloud</b><span>A escola cola a chave da sua conta Zumbo Cloud e liga a emissão. Não é preciso instalar nada.</span></div>
+        <div class="integ-k"><b>Outro programa</b><span>Exporte clientes, documentos e outras entradas em Excel, entre duas datas, para o contabilista importar.</span></div>
+      </div>
+      <p class="integ-n">A escola precisa de ter licença ou conta própria no programa escolhido. Primavera e Zumbo Cloud são marcas dos respectivos titulares; o Gescolar é um produto independente.</p>
     </div>
   </div>
 </section>
