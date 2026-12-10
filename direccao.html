@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* v6.8: esta página não pode ser aberta dentro de outra (protecção contra cliques enganados) */try{ if(window.top!==window.self){ window.top.location=window.self.location.href; } }catch(e){ document.documentElement.style.display="none"; }</script>
 <script src="tema.js"></script>
+<script src="dialogo.js"></script>
 <script src="i18n.js" charset="utf-8"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Direcção · Gescolar</title>
@@ -119,7 +120,7 @@ textarea.inp{height:auto;min-height:130px;padding:10px;line-height:1.45;resize:v
 <body>
 <div id="root"><div class="carregar"><div class="spinner"></div>A abrir o painel…</div></div>
 <div class="toasts" id="toasts"></div>
-<script src="offline.js?v=652" charset="utf-8"></script>
+<script src="offline.js?v=619" charset="utf-8"></script>
 <script src="checkout.js" charset="utf-8"></script>
 <script src="pauta.js" charset="utf-8"></script>
 <script src="chamada.js" charset="utf-8"></script>
@@ -786,7 +787,7 @@ function autorizadosModal(estId){
       '<label class="field">Parentesco<select class="sel" id="au-p"><option>Mãe</option><option>Pai</option><option>Avó</option><option>Avô</option><option>Tia</option><option>Tio</option><option>Irmã</option><option>Irmão</option><option>Motorista</option><option>Outro</option></select></label><div id="au-e"></div>'+
       '<button class="btn pri" id="au-ok" style="align-self:flex-start">'+ic('plus')+'Acrescentar</button>';
     $('#au-ok').onclick=function(){ var btn=this; aGravar(btn,true); api('/autorizado-guardar',{estudante:estId, nome:$('#au-n').value, telefone:$('#au-t').value, parentesco:$('#au-p').value}).then(function(r){ if(!r.ok){ aGravar(btn,false); $('#au-e').innerHTML=erroCaixa(r.erro); return; } toast('Pessoa autorizada'); autorizadosModal(estId); }); };
-    $$('[data-au]').forEach(function(x){ x.onclick=function(){ if(!confirm('Retirar esta autorização?')) return; x.disabled=true; api('/autorizado-apagar',{id:x.getAttribute('data-au')}).then(function(r){ toast(r.ok?'Autorização retirada':r.erro); autorizadosModal(estId); }); }; });
+    $$('[data-au]').forEach(function(x){ x.onclick=function(){ return GSD.se(true, function(){ return 'Retirar esta autorização?'; }).then(function(_ok){ if(!_ok) return; x.disabled=true; api('/autorizado-apagar',{id:x.getAttribute('data-au')}).then(function(r){ toast(r.ok?'Autorização retirada':r.erro); autorizadosModal(estId); }); }.bind(this));}; });
   });
 }
 
@@ -1359,7 +1360,7 @@ function desenharH(){
     '</div>';
   if(window.innerWidth<900){ var l=$('.h-lay'); if(l) l.style.gridTemplateColumns='minmax(0,1fr)'; }
   function sujar(){ H.sujo=true; }
-  $('#h-t').onchange=function(){ var v=this.value; if(H.sujo && !confirm('Tem alterações por guardar nesta turma. Mudar mesmo assim?')){ this.value=H.turma; return; } H.turma=v; abrirTurmaH(); };
+  $('#h-t').onchange=function(){ var v=this.value; return GSD.se(H.sujo, function(){ return 'Tem alterações por guardar nesta turma. Mudar mesmo assim?'; }).then(function(_ok){ if(!_ok) { this.value=H.turma; return; } H.turma=v; abrirTurmaH(); }.bind(this));};
   $('#h-pub').onchange=function(){ H.publicado=this.checked; sujar(); $('#h-save').innerHTML=ic('save')+'Guardar *'; };
   $$('[data-dia]').forEach(function(c){ c.onchange=function(){ var dd=+c.getAttribute('data-dia'); if(c.checked){ g.dias.push(dd); g.dias.sort(); } else { if(g.dias.length===1){ c.checked=true; toast('Tem de haver pelo menos um dia'); return; } g.dias=g.dias.filter(function(x){ return x!==dd; }); Object.keys(g.aulas).forEach(function(k){ if(+k.split('-')[0]===dd) delete g.aulas[k]; }); } sujar(); desenharH(); }; });
   $$('[data-ti]').forEach(function(inp){ inp.onchange=function(){ var ti=+inp.getAttribute('data-ti'); if(!/^\d\d:\d\d$/.test(inp.value)) return; g.tempos[ti][inp.getAttribute('data-k')]=inp.value; sujar(); desenharH(); }; });
@@ -1443,7 +1444,7 @@ function abrirChamadaDir(turma, data, tempo, depois){
   modal('<div class="modal-h"><h3>Chamada</h3><button class="icon-btn" id="cq-x">'+ic('x')+'</button></div><div class="modal-b" id="cq"><div class="carregar"><div class="spinner"></div>A abrir…</div></div>');
   var m=$('#ov .modal'); if(m) m.style.maxWidth='640px';
   window.__gsSujo=function(){ return ch && ch.sujo(); };
-  var fecharC=function(){ if(ch && ch.sujo() && !confirm('Tem alterações por guardar. Fechar mesmo assim?')) return; fechar(); if(depois) depois(); };
+  var fecharC=function(){ return GSD.se(ch && ch.sujo(), function(){ return 'Tem alterações por guardar. Fechar mesmo assim?'; }).then(function(_ok){ if(!_ok) return; fechar(); if(depois) depois(); }.bind(this));};
   var ov=$('#ov'); if(ov){ var nov=ov.cloneNode(true); ov.parentNode.replaceChild(nov,ov); nov.addEventListener('mousedown',function(e){ if(e.target===nov) fecharC(); }); }
   $('#cq-x').onclick=fecharC;
   api('/chamada',{turma:turma, data:data, tempo:tempo}).then(function(r){
@@ -1545,9 +1546,9 @@ function desenharFinal(d){
   $$('.pf-i').forEach(function(i){ i.oninput=function(){ var v=i.value.trim().replace(',','.'), n=Number(v); i.classList.toggle('mau', v!=='' && (!isFinite(n)||n<0||n>20)); marcar(); }; i.onfocus=function(){ i.select(); };
     i.onkeydown=function(ev){ if(ev.key!=='Enter'&&ev.key!=='ArrowDown'&&ev.key!=='ArrowUp') return; ev.preventDefault(); var L=$$('.pf-i[data-d="'+i.getAttribute('data-d')+'"][data-k="'+i.getAttribute('data-k')+'"]').filter(function(x){ return !x.disabled; }), k=L.indexOf(i)+(ev.key==='ArrowUp'?-1:1); if(L[k]){ L[k].focus(); } }; });
   $$('.pf-ex').forEach(function(c){ c.onchange=marcar; }); $('#pf-pub').onchange=marcar;
-  function trocar(f){ if(sujo && !confirm('Tem alterações por guardar. Sair mesmo assim?')) return false; sujo=false; f(); return true; }
-  $('#p-t').onchange=function(){ var v=this.value; if(!trocar(function(){ S.P.turma=v; if(!turmaGeral()) S.P.tri=triActual(); resumoPautas(); })) this.value=S.P.turma; };
-  $('#p-tri').onchange=function(){ var v=+this.value; if(!trocar(function(){ S.P.tri=v; resumoPautas(); })) this.value='9'; };
+  function trocar(f){ return GSD.se(sujo, 'Tem alterações por guardar. Sair mesmo assim?').then(function(_ok){ if(!_ok) return false; sujo=false; f(); return true; }); }
+  $('#p-t').onchange=function(){ var v=this.value, el=this; trocar(function(){ S.P.turma=v; if(!turmaGeral()) S.P.tri=triActual(); resumoPautas(); }).then(function(ok){ if(!ok) el.value=S.P.turma; }); };
+  $('#p-tri').onchange=function(){ var v=+this.value, el=this; trocar(function(){ S.P.tri=v; resumoPautas(); }).then(function(ok){ if(!ok) el.value='9'; }); };
   $('#pf-print').onclick=function(){ window.print(); };
   $('#pf-save').onclick=function(){ var btn=this; if($('.pf-i.mau')){ toast('Há notas inválidas (a vermelho). Vão de 0 a 20.'); return; }
     var notas={}, exames={}; $$('.pf-ex').forEach(function(c){ exames[c.value]=c.checked; });
@@ -1600,12 +1601,12 @@ function ligarBarraAvaliacao(tec, comp){
   $$('[data-avm]').forEach(function(b){ b.onclick=function(){ var m=b.getAttribute('data-avm'), lanc=R.aval_lancamento==='valores'?'valores':'pontos'; if(m===actual) return;
     if(m==='competencias'){
       if(!turma.curso){ toast('Esta turma não está ligada a um curso.'); return; }
-      if(!window.confirm('O curso desta turma passa a ser avaliado por competências (Competente / Ainda não competente).\n\nAs pautas com notas deste curso deixam de aparecer enquanto estiver em competências. Voltam se escolher de novo Média ou Percentagem.\n\nContinuar?')) return;
-      travar(); curso('competencias').then(function(ok){ if(ok) toast('O curso passa a ser avaliado por competências'); resumoPautas(); }); return; }
+      GSD.confirmar('As pautas com notas deste curso deixam de aparecer enquanto estiver em competências. Voltam se escolher de novo Média ou Percentagem.', {titulo:'Passar este curso para avaliação por competências?', ok:'Sim, mudar'}).then(function(_ok){ if(!_ok) return;
+      travar(); curso('competencias').then(function(ok){ if(ok) toast('O curso passa a ser avaliado por competências'); resumoPautas(); }); }); return; }
     if(comp){
       if(!turma.curso){ toast('Esta turma não está ligada a um curso. Ligue-a a um curso em «Cursos e turmas».'); return; }
-      if(!window.confirm('O curso desta turma passa a ser avaliado com notas ('+(m==='somatorio'?'percentagem por somatório':'média de 0 a 20')+'), em vez de competências.\n\nAs avaliações por competências já feitas neste curso deixam de aparecer enquanto estiver em notas. Voltam se escolher de novo Competências.\n\nContinuar?')) return;
-      travar(); curso('classica').then(function(ok){ if(!ok){ resumoPautas(); return; } return modelo(m, lanc).then(function(){ toast(m==='somatorio'?'O curso passa a ser avaliado por percentagem':'O curso passa a ser avaliado por média (0 a 20)'); resumoPautas(); }); }); return; }
+      GSD.confirmar('As avaliações por competências já feitas neste curso deixam de aparecer enquanto estiver em notas. Voltam se escolher de novo Competências.', {titulo:'Passar este curso para '+(m==='somatorio'?'percentagem por somatório':'média de 0 a 20')+'?', ok:'Sim, mudar'}).then(function(_ok){ if(!_ok) return;
+      travar(); curso('classica').then(function(ok){ if(!ok){ resumoPautas(); return; } return modelo(m, lanc).then(function(){ toast(m==='somatorio'?'O curso passa a ser avaliado por percentagem':'O curso passa a ser avaliado por média (0 a 20)'); resumoPautas(); }); }); }); return; }
     travar(); modelo(m, lanc).then(function(ok){ if(ok) toast(m==='somatorio'?'A escola avalia por percentagem (somatório)':'A escola avalia por média (0 a 20)'); resumoPautas(); }); }; });
   $$('[data-avl]').forEach(function(b){ b.onclick=function(){ var l=b.getAttribute('data-avl'); if((R.aval_lancamento==='valores'?'valores':'pontos')===l) return; travar(); modelo('somatorio', l).then(function(){ resumoPautas(); }); }; });
   var mm=$('#av-mais'); if(mm) mm.onclick=function(ev){ ev.preventDefault(); modeloAvaliacaoModal(); };
@@ -1689,7 +1690,7 @@ function editarPauta(disc){
   var ed=null; window.__gsSujo=function(){ return ed && ed.sujo(); };
   modal('<div class="modal-h"><h3>Lançar notas</h3><button class="icon-btn" id="pe-x">'+ic('x')+'</button></div><div class="modal-b" id="pe"><div class="carregar"><div class="spinner"></div>A abrir a pauta…</div></div>');
   var m=$('#ov .modal'); if(m){ m.style.maxWidth='1120px'; }
-  var ov=$('#ov'); var fecharP=function(){ if(ed && ed.sujo() && !confirm('Tem notas por guardar. Fechar mesmo assim?')) return; fechar(); resumoPautas(); };
+  var ov=$('#ov'); var fecharP=function(){ return GSD.se(ed && ed.sujo(), function(){ return 'Tem notas por guardar. Fechar mesmo assim?'; }).then(function(_ok){ if(!_ok) return; fechar(); resumoPautas(); }.bind(this));};
   $('#pe-x').onclick=fecharP;
   if(ov){ var nov=ov.cloneNode(true); ov.parentNode.replaceChild(nov,ov); nov.addEventListener('mousedown',function(e){ if(e.target===nov) fecharP(); }); $('#pe-x').onclick=fecharP; }
   api('/pauta',{turma:S.P.turma, disciplina:disc, trimestre:S.P.tri}).then(function(r){
@@ -1744,11 +1745,11 @@ function levantar(c){
     if(isNaN(v)){ $('#lv-err').innerHTML=erroCaixa('Escreva o valor com até 2 casas decimais (ex.: 150 ou 150.50).'); return; }
     if(!(v>=d.minimo)){ $('#lv-err').innerHTML=erroCaixa('O mínimo é '+mt(d.minimo)+'.'); return; }
     if(v>c.disponivel){ $('#lv-err').innerHTML=erroCaixa('Só tem '+mt(c.disponivel)+' disponível.'); return; }
-    if(!confirm('Enviar '+mt(v)+' por '+c.nome+' para o '+n+'?')) return;
+    return GSD.se(true, function(){ return 'Enviar '+mt(v)+' por '+c.nome+' para o '+n+'?'; }).then(function(_ok){ if(!_ok) return;
     aGravar(btn,true); $('#lv-err').innerHTML='';
     api('/levantar',{canal:c.canal, valor:v, numero:n, titular:$('#lv-t').value, senha:$('#lv-s').value}).then(function(r){
       if(!r.ok){ aGravar(btn,false); $('#lv-err').innerHTML=erroCaixa(r.erro); return; }
-      fechar(); toast(r.estado==='concluida'?'Levantamento feito: '+mt(v)+' enviado':(r.mensagem||'Levantamento pendente')); pSaldo(); }); };
+      fechar(); toast(r.estado==='concluida'?'Levantamento feito: '+mt(v)+' enviado':(r.mensagem||'Levantamento pendente')); pSaldo(); }); }.bind(this));};
 }
 function pedirSaque(c){
   var d=S.SALDO;
@@ -1818,8 +1819,8 @@ function listaInscricoes(){
     $$('input[name=lf]').forEach(function(r){ r.onchange=function(){ S.LF=r.value; listaInscricoes(); }; });
     $$('[data-rsp]').forEach(function(b){ b.onclick=function(){ var i=L[+b.getAttribute('data-rsp')];
       modal('<div class="modal-h"><h3>'+esc(i.nome)+'</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b">'+Object.keys(i.respostas).map(function(k){ return '<div><div class="small muted" style="font-weight:600">'+esc(k)+'</div><div style="white-space:pre-wrap">'+esc(i.respostas[k])+'</div></div>'; }).join('<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">')+'</div><div class="modal-f"><button class="btn pri" data-fechar>Fechar</button></div>'); }; });
-    $$('[data-rec]').forEach(function(b){ b.onclick=function(){ var i=L[+b.getAttribute('data-rec')]; if(!confirm('Recusar a inscrição de '+i.nome+'? O dinheiro não é devolvido automaticamente: se for o caso, devolva por M-Pesa.')) return; b.disabled=true;
-      api('/inscricao-online-recusar',{id:i.id}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; return; } toast('Inscrição recusada'); pInscricoes(); }); }; });
+    $$('[data-rec]').forEach(function(b){ b.onclick=function(){ var i=L[+b.getAttribute('data-rec')]; return GSD.se(true, function(){ return 'Recusar a inscrição de '+i.nome+'? O dinheiro não é devolvido automaticamente: se for o caso, devolva por M-Pesa.'; }).then(function(_ok){ if(!_ok) return; b.disabled=true;
+      api('/inscricao-online-recusar',{id:i.id}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; return; } toast('Inscrição recusada'); pInscricoes(); }); }.bind(this));}; });
     $$('[data-mat]').forEach(function(b){ b.onclick=function(){ matricularInscricao(L[+b.getAttribute('data-mat')], lk); }; });
   });
 }
@@ -2171,8 +2172,8 @@ function pInstruendos(){
     $('#i-docs').onclick=function(){ formDocs(d.documentos||[]); };
     $$('[data-proc]').forEach(function(b){ b.onclick=function(){ formProcesso(L[+b.getAttribute('data-proc')], d.documentos||[], d.processos||{}); }; });
     $$('[data-est]').forEach(function(s){ s.onchange=function(){ var x=L[+s.getAttribute('data-est')], v=s.value; if(!v) return;
-      if(v==='desistiu' && !confirm('Marcar '+x.nome+' como desistente? As prestações por pagar são anuladas.')){ s.value=''; return; }
-      api('/inscricao-estado',{id:x.id, estado:v}).then(function(r){ toast(r.ok?'Estado actualizado':r.erro); pInstruendos(); }); }; });
+      return GSD.se(v==='desistiu', function(){ return 'Marcar '+x.nome+' como desistente? As prestações por pagar são anuladas.'; }).then(function(_ok){ if(!_ok) { s.value=''; return; }
+      api('/inscricao-estado',{id:x.id, estado:v}).then(function(r){ toast(r.ok?'Estado actualizado':r.erro); pInstruendos(); }); }.bind(this));}; });
     $$('[data-cob]').forEach(function(b){ b.onclick=function(){ var x=L[+b.getAttribute('data-cob')]; b.disabled=true;
       api('/propinas').then(function(p){ b.disabled=false; if(!p.ok){ toast(p.erro); return; } var e=p.estudantes.filter(function(z){ return z.id===x.estudante; })[0]; if(!e){ toast('Não encontrei as prestações deste instruendo.'); return; } if(!e.encarregado) e.encarregado={nome:e.nome, telefone:x.telefone}; S.voltar='instruendos'; cobrar(e); }); }; });
   });
@@ -2230,8 +2231,8 @@ function pAulas(){
     $('#a-s').onclick=function(){ S.AD=somaDiasD(S.AD,1); pAulas(); };
     $$('[data-dia]').forEach(function(b){ b.onclick=function(){ S.AD=b.getAttribute('data-dia'); pAulas(); }; });
     $('#a-n').onclick=function(){ marcarAulaForm(); };
-    $$('[data-es]').forEach(function(b){ b.onclick=function(){ var a=L[+b.getAttribute('data-es')], v=b.getAttribute('data-v'); if(v==='cancelada' && !confirm('Cancelar a aula de '+a.instruendo+' às '+a.inicio+'?')) return; b.disabled=true;
-      api('/aula-estado',{id:a.id, estado:v}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; return; } toast({feita:'Aula registada como feita',faltou:'Falta registada',cancelada:'Aula cancelada'+(r.sms?' · instruendo avisado por SMS':''),marcada:'Aula reposta'}[v]); pAulas(); }); }; });
+    $$('[data-es]').forEach(function(b){ b.onclick=function(){ var a=L[+b.getAttribute('data-es')], v=b.getAttribute('data-v'); return GSD.se(v==='cancelada', function(){ return 'Cancelar a aula de '+a.instruendo+' às '+a.inicio+'?'; }).then(function(_ok){ if(!_ok) return; b.disabled=true;
+      api('/aula-estado',{id:a.id, estado:v}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; return; } toast({feita:'Aula registada como feita',faltou:'Falta registada',cancelada:'Aula cancelada'+(r.sms?' · instruendo avisado por SMS':''),marcada:'Aula reposta'}[v]); pAulas(); }); }.bind(this));}; });
   });
 }
 function marcarAulaForm(){
@@ -2278,8 +2279,8 @@ function pExames(){
       ((d.instrutores||[]).length? '<div class="eyebrow" style="margin:18px 0 8px">Aprovação no exame de condução, por instrutor</div><section class="card card-b"><div class="pn-lista">'+d.instrutores.map(function(p){ return '<div class="pn-it"><div class="tx"><b>'+esc(p.nome)+'</b><div class="pn-bar"><i style="width:'+p.taxa+'%;background:'+(p.taxa>=70?'var(--ok)':p.taxa>=50?'var(--warn)':'var(--bad)')+'"></i></div></div><div class="vl">'+p.taxa+'%</div><span class="small muted" style="width:120px;text-align:right">'+p.aprovados+' de '+p.exames+' exame(s)</span></div>'; }).join('')+'</div><p class="small muted" style="margin:10px 0 0">Cada exame conta para o instrutor que deu mais aulas práticas a esse instruendo.</p></section>':'');
     $('#x-n').onclick=marcarExameForm;
     $$('[data-rx]').forEach(function(b){ b.onclick=function(){ var k=b.getAttribute('data-rx'), x=(k[0]==='p'?prox:hist)[+k.slice(1)], v=b.getAttribute('data-v');
-      if(v==='aprovado' && x.tipo==='conducao' && !confirm('Aprovado no exame de condução: a inscrição de '+x.instruendo+' fica concluída e ele recebe os parabéns por SMS. Confirmar?')) return;
-      b.disabled=true; api('/exame-resultado',{id:x.id, resultado:v}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; return; } toast(r.concluida?'Aprovado · curso concluído'+(r.sms?' · SMS enviado':''):'Resultado registado'); pExames(); }); }; });
+      return GSD.se(v==='aprovado' && x.tipo==='conducao', function(){ return 'Aprovado no exame de condução: a inscrição de '+x.instruendo+' fica concluída e ele recebe os parabéns por SMS. Confirmar?'; }).then(function(_ok){ if(!_ok) return;
+      b.disabled=true; api('/exame-resultado',{id:x.id, resultado:v}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; return; } toast(r.concluida?'Aprovado · curso concluído'+(r.sms?' · SMS enviado':''):'Resultado registado'); pExames(); }); }.bind(this));}; });
   });
 }
 function marcarExameForm(){
@@ -2299,7 +2300,7 @@ function marcarExameForm(){
   $('#x-i').onchange=aviso; aviso();
   function enviar(btn, forcar){ aGravar(btn,true);
     api('/exame-marcar',{inscricao:$('#x-i').value, tipo:$('#x-t').value, data:$('#x-d').value, hora:$('#x-h').value, local:$('#x-l').value, sms:$('#x-s').checked, forcar:!!forcar}).then(function(r){
-      if(!r.ok && r.divida && !forcar){ aGravar(btn,false); if(confirm(r.erro+'\n\nMarcar o exame mesmo assim?')) enviar(btn,true); else $('#x-err').innerHTML=erroCaixa(r.erro+' Cobre primeiro em Instruendos.'); return; }
+      if(!r.ok && r.divida && !forcar){ aGravar(btn,false); GSD.confirmar(r.erro+'\n\nMarcar o exame mesmo assim?').then(function(_ok){ if(_ok) enviar(btn,true); else $('#x-err').innerHTML=erroCaixa(r.erro+' Cobre primeiro em Instruendos.'); }); return; }
       if(!r.ok){ aGravar(btn,false); $('#x-err').innerHTML=erroCaixa(r.erro); return; } fechar(); toast('Exame marcado'+(r.tentativa>1?' · '+r.tentativa+'ª tentativa':'')+(r.sms?' · SMS enviado':'')); pExames(); }); }
   $('#x-ok').onclick=function(){ enviar(this,false); };
 }
@@ -2735,7 +2736,7 @@ function formMatricula(pre){
       return api('/matricular',Object.assign(a,{ numero:$('#m-num').value, nome:$('#m-nome').value, turma:$('#m-turma').value, tipo:$('#m-tipo').value, escola_anterior:$('#m-ant').value, sexo:$('#m-sexo').value, nascimento:$('#m-nasc').value, enc_nome:$('#m-enc').value, enc_telefone:$('#m-tel').value, enc_parentesco:$('#m-par').value, enc_email:$('#m-email').value, saude:$('#m-saude').value, telefone:$('#m-tel-est').value, docs:docs, forcar:!!forcar, taxas_recebidas:$$('.m-txr').filter(function(k){ return k.checked; }).map(function(k){ return k.value; }) }));
     }).then(function(r){
       if(r.ok){ fechar(); toast('Matriculado · Nº '+r.numero+' · '+r.turma.nome+(r.turma_criada?' (turma nova)':'')+(r.docs_completos?'':' · documentos em falta')+(r.recibo?' · recibo '+r.recibo:'')); S.filtroTurma=''; pEstudantes(); return; }
-      if(r.pode_forcar && confirm(r.erro+'\n\nQuer continuar mesmo assim?')) return enviar(btn,true);
+      if(r.pode_forcar) return GSD.confirmar(r.erro+'\n\nQuer continuar mesmo assim?').then(function(_ok){ if(_ok) return enviar(btn,true); aGravar(btn,false); $('#m-err').innerHTML=erroCaixa(r.erro); });
       aGravar(btn,false); $('#m-err').innerHTML=erroCaixa(r.erro);
     },function(m){ aGravar(btn,false); $('#m-err').innerHTML=erroCaixa(typeof m==='string'?m:'Não foi possível ler os documentos.'); }); }
   $('#m-ok').onclick=function(){ aGravar(this,true); enviar(this,false); };
@@ -2810,7 +2811,7 @@ function pEstudantes(){
     $$('[data-pc]').forEach(function(b){ b.onclick=function(){ percursoModal(b.getAttribute('data-pc')); }; });
     $$('[data-mt]').forEach(function(b){ b.onclick=function(){ mudarTurmaModal(T.filter(function(e){ return e.id===b.getAttribute('data-mt'); })[0]); }; });
     $$('[data-sai]').forEach(function(b){ b.onclick=function(){ saidaModal(T.filter(function(e){ return e.id===b.getAttribute('data-sai'); })[0]); }; });
-    $$('[data-rea]').forEach(function(b){ b.onclick=function(){ if(!confirm('Reactivar a matrícula deste estudante?')) return; api('/estudante-saida',{id:b.getAttribute('data-rea'),tipo:'activo'}).then(function(x){ toast(x.ok?'Matrícula reactivada':x.erro); if(x.ok) pEstudantes(); }); }; });
+    $$('[data-rea]').forEach(function(b){ b.onclick=function(){ return GSD.se(true, function(){ return 'Reactivar a matrícula deste estudante?'; }).then(function(_ok){ if(!_ok) return; api('/estudante-saida',{id:b.getAttribute('data-rea'),tipo:'activo'}).then(function(x){ toast(x.ok?'Matrícula reactivada':x.erro); if(x.ok) pEstudantes(); }); }.bind(this));}; });
   });
 }
 function docsModal(id){
@@ -2826,7 +2827,7 @@ function mudarTurmaModal(e){ var t0=(S.turmas||[]).filter(function(t){ return t.
     '<label class="field">Nova turma<select class="sel" id="mt-t">'+L.map(function(t){ return '<option value="'+t.id+'">'+esc(t.nome)+' · '+(t.estudantes||0)+'/'+(t.capacidade||0)+(t.estudantes>=t.capacidade?' (cheia)':'')+'</option>'; }).join('')+'</select></label>'+
     '<label class="field">Motivo (opcional)<input class="inp" id="mt-m" placeholder="Ex.: pedido do encarregado, turno da tarde"></label><div id="mt-err"></div></div><div class="modal-f"><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="mt-ok">Mudar</button></div>');
   function go(btn,forcar){ api('/estudante-turma',{id:e.id, turma:$('#mt-t').value, motivo:$('#mt-m').value, forcar:!!forcar}).then(function(x){ if(x.ok){ fechar(); toast('Turma mudada'); pEstudantes(); return; }
-    if(x.pode_forcar && confirm(x.erro+'\n\nAutoriza passar o limite da turma?')) return go(btn,true); aGravar(btn,false); $('#mt-err').innerHTML=erroCaixa(x.erro); }); }
+    if(x.pode_forcar) return GSD.confirmar(x.erro+'\n\nAutoriza passar o limite da turma?').then(function(_ok){ if(_ok) return go(btn,true); aGravar(btn,false); $('#mt-err').innerHTML=erroCaixa(x.erro); }); aGravar(btn,false); $('#mt-err').innerHTML=erroCaixa(x.erro); }); }
   $('#mt-ok').onclick=function(){ aGravar(this,true); go(this,false); }; }
 function saidaModal(e){
   modal('<div class="modal-h"><h3>Saída de '+esc(e.nome)+'</h3><button class="icon-btn" data-fechar>'+ic('x')+'</button></div><div class="modal-b">'+
@@ -2866,9 +2867,9 @@ function pMatriculas(){
       $('#mc-dk').onchange=function(){ lerL(); S.DK=this.value; desenhar(); };
       $('#mc-dadd').onclick=function(){ lerL(); (docs[S.DK]=docs[S.DK]||[]).push({nome:'',obrigatorio:true}); desenhar(); var u=$$('[data-dn]').pop(); if(u) u.focus(); };
       $$('[data-dx]').forEach(function(b){ b.onclick=function(){ lerL(); docs[S.DK].splice(+b.getAttribute('data-dx'),1); desenhar(); }; });
-      $('#mc-dpad').onclick=function(){ if(!confirm('Repor a lista padrão em todos os níveis?')) return; docs=JSON.parse(JSON.stringify(d.padrao)); desenhar(); };
-      var dcl=$('#mc-dcl'); if(dcl) dcl.onclick=function(){ var n=niv.filter(function(x){ return GERAL[x]; })[0], cl=prompt('Para que classe? Escreva por exemplo '+(n==='SEC'?'11ª':'4ª')); if(!cl) return; cl=cl.trim().replace(/^(\d+)a?$/,'$1ª');
-        var nv=niv.filter(function(x){ return EST&&EST.classes[x]&&EST.classes[x].indexOf(cl)>=0; })[0]; if(!nv){ toast('Classe não encontrada'); return; } lerL(); var k=nv+':'+cl; if(!docs[k]) docs[k]=JSON.parse(JSON.stringify(docs[nv]||[])); if(!chaves.some(function(x){ return x[0]===k; })) chaves.push([k, NIVEL[nv]+' · '+cl+' classe']); S.DK=k; desenhar(); };
+      $('#mc-dpad').onclick=function(){ return GSD.se(true, function(){ return 'Repor a lista padrão em todos os níveis?'; }).then(function(_ok){ if(!_ok) return; docs=JSON.parse(JSON.stringify(d.padrao)); desenhar(); }.bind(this));};
+      var dcl=$('#mc-dcl'); if(dcl) dcl.onclick=function(){ var n=niv.filter(function(x){ return GERAL[x]; })[0], cl=''; GSD.pedir('Escreva a classe, por exemplo '+(n==='SEC'?'11ª':'4ª')+'.', '', {titulo:'Para que classe?', ok:'Continuar', exemplo:(n==='SEC'?'11ª':'4ª'), maximo:6}).then(function(_cl){ cl=_cl; if(!cl) return; cl=cl.trim().replace(/^(\d+)a?$/,'$1ª');
+        var nv=niv.filter(function(x){ return EST&&EST.classes[x]&&EST.classes[x].indexOf(cl)>=0; })[0]; if(!nv){ toast('Classe não encontrada'); return; } lerL(); var k=nv+':'+cl; if(!docs[k]) docs[k]=JSON.parse(JSON.stringify(docs[nv]||[])); if(!chaves.some(function(x){ return x[0]===k; })) chaves.push([k, NIVEL[nv]+' · '+cl+' classe']); S.DK=k; desenhar(); }); };
       ligarTaxas(c); $('#mc-ok').onclick=function(){ var btn=this; lerL(); aGravar(btn,true); api('/matriculas-config-guardar',{ano:$('#mc-ano').value, turma_max:$('#mc-max').value, abertas:$('#mc-ab').checked, turmas_auto:$('#mc-auto').checked, aviso_vagas:$('#mc-av').value, docs:docs}).then(function(x){ aGravar(btn,false); if(!x.ok){ $('#mc-err').innerHTML=erroCaixa(x.erro); return; } $('#mc-err').innerHTML=''; toast('Configuração guardada'); c.ano=$('#mc-ano').value; }); };
       $('#mc-ren').onclick=function(){ renovarModal(c.ano); };
     }
@@ -2894,7 +2895,7 @@ function renovarModal(ano){
   $('#rn-o').onchange=origem; origem();
   $('#rn-ok').onclick=function(){ var btn=this, ids=$$('.rn-e').filter(function(c){ return c.checked; }).map(function(c){ return c.value; }); if(!ids.length){ $('#rn-err').innerHTML=erroCaixa('Marque pelo menos um estudante.'); return; }
     aGravar(btn,true); api('/renovar-matriculas',Object.assign(alvo(),{estudantes:ids, ano_lectivo:ano})).then(function(x){ aGravar(btn,false); if(!x.ok){ $('#rn-err').innerHTML=erroCaixa(x.erro); return; }
-      fechar(); toast(x.renovados+' matrícula(s) renovada(s)'+(x.erros.length?' · '+x.erros.length+' com problema':'')); if(x.erros.length) setTimeout(function(){ alert(x.erros.join('\n')); },300); }); };
+      fechar(); toast(x.renovados+' matrícula(s) renovada(s)'+(x.erros.length?' · '+x.erros.length+' com problema':'')); if(x.erros.length) setTimeout(function(){ GSD.avisar(x.erros.join('\n'), {titulo:x.erros.length+(x.erros.length===1?' matrícula ficou por renovar':' matrículas ficaram por renovar')}); },300); }); };
   });
 }
 /* ---------- ENSINO TÉCNICO-PROFISSIONAL (v5.29): percurso do formando, estágio e certificação (QNQP / ANEP) ---------- */
@@ -3045,7 +3046,7 @@ function matricularInscricao(i, lk){
   var alvo=montarAlvo({classe:i.classe, curso:i.curso, ano:i.ano_curso}, turmasMi); turmasMi();
   function go(btn,forcar){ var a=alvo(); api('/inscricao-online-matricular',{id:i.id, nivel:a.nivel, classe:a.classe, curso_ensino:a.curso, ano:a.ano, turma:$('#mi-t').value, forcar:!!forcar}).then(function(x){
     if(x.ok){ fechar(); toast('Matriculado · Nº '+x.numero+(x.turma?' · '+x.turma.nome:'')+(x.sms?' · SMS enviado':'')); pInscricoes(); return; }
-    if(x.pode_forcar && confirm(x.erro+'\n\nQuer continuar mesmo assim?')) return go(btn,true); aGravar(btn,false); $('#mi-err').innerHTML=erroCaixa(x.erro); }); }
+    if(x.pode_forcar) return GSD.confirmar(x.erro+'\n\nQuer continuar mesmo assim?').then(function(_ok){ if(_ok) return go(btn,true); aGravar(btn,false); $('#mi-err').innerHTML=erroCaixa(x.erro); }); aGravar(btn,false); $('#mi-err').innerHTML=erroCaixa(x.erro); }); }
   $('#mi-ok').onclick=function(){ aGravar(this,true); go(this,false); };
   });
 }

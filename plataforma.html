@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* v6.8: esta página não pode ser aberta dentro de outra (protecção contra cliques enganados) */try{ if(window.top!==window.self){ window.top.location=window.self.location.href; } }catch(e){ document.documentElement.style.display="none"; }</script>
 <script src="tema.js"></script>
+<script src="dialogo.js"></script>
 <script src="i18n.js" charset="utf-8"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Administração · Gescolar</title>
@@ -251,14 +252,14 @@ function assinaturas(){
   $$('[data-anu]').forEach(function(b){ b.onclick=function(){ anular(L[+b.getAttribute('data-anu')]); }; });
 }
 function aprovar(a, depois){
-  if(!confirm('Aprovar a assinatura '+a.plano+' de '+a.meses+(a.meses===1?' mês':' meses')+' ('+mt(a.valor)+')'+(a.escola_nome?' de '+a.escola_nome:'')+'?\nOs meses são somados à validade da escola.')) return;
+  return GSD.se(true, function(){ return 'Aprovar a assinatura '+a.plano+' de '+a.meses+(a.meses===1?' mês':' meses')+' ('+mt(a.valor)+')'+(a.escola_nome?' de '+a.escola_nome:'')+'?\nOs meses são somados à validade da escola.'; }).then(function(_ok){ if(!_ok) return;
   api('/pl/assinatura-aprovar',{id:a.id}).then(function(r){ if(!r.ok){ toast(r.erro); return; } toast('Aprovada · válida até '+data(r.valida_ate)); fechar(); if(depois) depois(); recarregarTudo(); });
-}
+}.bind(this));}
 function anular(a, depois){
-  var tirar=false;
-  if(a.estado==='pago'){ if(!confirm('Anular este registo de '+mt(a.valor)+'?')) return; tirar=confirm('Tirar também os '+a.meses+(a.meses===1?' mês':' meses')+' à validade da escola?\n\nOK = tirar · Cancelar = manter a validade como está'); }
-  else if(!confirm('Anular este registo?')) return;
-  api('/pl/assinatura-anular',{id:a.id, tirar_meses:tirar}).then(function(r){ if(!r.ok){ toast(r.erro); return; } toast(r.valida_ate?'Anulada · nova validade '+data(r.valida_ate):'Anulada'); fechar(); if(depois) depois(); recarregarTudo(); });
+  var enviar=function(tirar){ api('/pl/assinatura-anular',{id:a.id, tirar_meses:tirar}).then(function(r){ if(!r.ok){ toast(r.erro); return; } toast(r.valida_ate?'Anulada · nova validade '+data(r.valida_ate):'Anulada'); fechar(); if(depois) depois(); recarregarTudo(); }); };
+  if(a.estado!=='pago'){ GSD.confirmar('Anular este registo?').then(function(ok){ if(ok) enviar(false); }); return; }
+  GSD.confirmar('Anular este registo de '+mt(a.valor)+'?').then(function(ok){ if(!ok) return;
+    GSD.confirmar('Se tirar, a data de validade da escola recua '+a.meses+(a.meses===1?' mês':' meses')+'. Se mantiver, a validade fica como está.', {titulo:'Tirar também os '+a.meses+(a.meses===1?' mês':' meses')+' à validade da escola?', ok:'Tirar os meses', cancelar:'Manter a validade', perigo:false}).then(function(tirar){ enviar(!!tirar); }); });
 }
 function recarregarTudo(){ var aba=S.aba; Promise.all([api('/pl/resumo'), api('/pl/saques')]).then(function(r){ if(r[0].ok){ S.d=r[0]; } S.saques=r[1].ok?r[1].saques:S.saques; S.subs=null; S.aba=aba; desenhar(); }); }
 
@@ -299,13 +300,13 @@ function atribuir(e){
     var x=esc0(), m=meses(), b=this;
     if(!x){ $('#a-er').innerHTML=erroCaixa('Escolha a escola.'); return; }
     if(!(m>=1&&m<=36)){ $('#a-er').innerHTML=erroCaixa('Escolha entre 1 e 36 meses.'); return; }
-    if(!confirm('Atribuir '+$('#a-p').value+' por '+m+(m===1?' mês':' meses')+' a '+x.nome+'?')) return;
+    return GSD.se(true, function(){ return 'Atribuir '+$('#a-p').value+' por '+m+(m===1?' mês':' meses')+' a '+x.nome+'?'; }).then(function(_ok){ if(!_ok) return;
     b.disabled=true; b.textContent='A atribuir…';
     api('/pl/assinatura-manual',{escola:x.id, plano:$('#a-p').value, meses:m, metodo:$('#a-w').value, valor:$('#a-v').value, referencia:$('#a-r').value, inicio:$('#a-i').value, notas:$('#a-n').value, sms:$('#a-s').checked&&!$('#a-s').disabled}).then(function(r){
       if(!r.ok){ b.disabled=false; b.textContent='Atribuir'; $('#a-er').innerHTML=erroCaixa(r.erro); return; }
       fechar(); toast('Assinatura atribuída · válida até '+data(r.valida_ate)); recarregarTudo();
     });
-  };
+  }.bind(this));};
 }
 
 // ---------- carteira (propinas online, transferências e saques) ----------
@@ -335,12 +336,13 @@ function carteira(){
   $('#cf').oninput=function(){ S.cfiltro=this.value; var p=this.selectionStart; carteira(); var f=$('#cf'); f.focus(); f.setSelectionRange(p,p); };
   $('#cr').onclick=function(){ $('#pg').innerHTML='<div class="carregar"><div class="spinner"></div>A calcular…</div>'; carregar(); };
   $$('[data-sq]').forEach(function(b){ b.onclick=function(){ var q=S.saques[+b.getAttribute('data-sq')], e=b.getAttribute('data-e'), ref='';
-    if(e==='concluida'){ ref=window.prompt('Referência do pagamento à escola (opcional):',''); if(ref===null) return; } else if(!confirm('Marcar como falhado? O valor volta ao saldo da escola.')) return;
-    b.disabled=true; api('/pl/saque-estado',{id:q.id, estado:e, referencia:ref}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; return; } toast(e==='concluida'?'Marcado como pago · SMS à escola':'Marcado como falhado'); carregar(); }); }; });
+    var seguir=function(){ b.disabled=true; api('/pl/saque-estado',{id:q.id, estado:e, referencia:ref}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; return; } toast(e==='concluida'?'Marcado como pago · SMS à escola':'Marcado como falhado'); carregar(); }); };
+    if(e==='concluida') GSD.pedir('É opcional. Pode deixar vazio.', '', {titulo:'Referência do pagamento à escola', ok:'Marcar como pago', maximo:80}).then(function(v){ if(v===null) return; ref=v; seguir(); });
+    else GSD.confirmar('Marcar como falhado? O valor volta ao saldo da escola.').then(function(ok){ if(ok) seguir(); }); }; });
   $$('[data-env]').forEach(function(b){ b.onclick=function(){ var q=S.saques[+b.getAttribute('data-env')];
-    if(!confirm('Enviar '+mt(q.valor)+' por '+(q.canal_nome||q.canal)+' para o '+q.numero+' pela MozPayment?\nConfirme antes na MozPayment que este valor ainda não saiu, para não pagar duas vezes.')) return;
+    return GSD.se(true, function(){ return 'Enviar '+mt(q.valor)+' por '+(q.canal_nome||q.canal)+' para o '+q.numero+' pela MozPayment?\nConfirme antes na MozPayment que este valor ainda não saiu, para não pagar duas vezes.'; }).then(function(_ok){ if(!_ok) return;
     b.disabled=true; b.textContent='A enviar…';
-    api('/pl/saque-enviar',{id:q.id}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; b.textContent='Enviar agora'; return; } toast(r.estado==='concluida'?'Enviado · ref. '+(r.referencia||''):'Aceite: fica pendente até a MozPayment confirmar'); carregar(); }); }; });
+    api('/pl/saque-enviar',{id:q.id}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; b.textContent='Enviar agora'; return; } toast(r.estado==='concluida'?'Enviado · ref. '+(r.referencia||''):'Aceite: fica pendente até a MozPayment confirmar'); carregar(); }); }.bind(this));}; });
   ligar();
 }
 function transferir(e, depois){
@@ -363,13 +365,13 @@ function transferir(e, depois){
   $('#t-m').onchange=modo; $('#t-x').onchange=modo; modo();
   $('#t-ok').onclick=function(){
     var b=this, env=/M-Pesa|e-Mola/.test($('#t-m').value) && $('#t-x').checked, rot=b.textContent;
-    if(env && !confirm('Enviar '+$('#t-v').value+' MT por '+$('#t-m').value+' para o '+$('#t-num').value+'?')) return;
+    return GSD.se(env, function(){ return 'Enviar '+$('#t-v').value+' MT por '+$('#t-m').value+' para o '+$('#t-num').value+'?'; }).then(function(_ok){ if(!_ok) return;
     b.disabled=true; b.textContent=env?'A enviar…':'A registar…';
     api('/pl/transferencia',{escola:e.id, valor:$('#t-v').value, data:$('#t-d').value, metodo:$('#t-m').value, referencia:$('#t-r').value, notas:$('#t-n').value, sms:$('#t-s').checked, enviar:env, numero:env?$('#t-num').value:'', titular:env?$('#t-tit').value:''}).then(function(r){
       if(!r.ok){ b.disabled=false; b.textContent=rot; $('#t-e').innerHTML=erroCaixa(r.erro); return; }
       fechar(); toast(env?(r.mensagem||'Enviado'):'Transferência registada'); if(depois) depois(); else carregar();
     });
-  };
+  }.bind(this));};
 }
 
 // ---------- gerir uma escola ----------
@@ -408,24 +410,24 @@ function verEscola(e){
       if(v && v!==(x.valida_ate?String(x.valida_ate).slice(0,10):'')) corpo.valida_ate=v;
       if(t) corpo.mais_dias_teste=+t;
       if($('#e-ml')){ var M0=x.medida||{}, ig=function(a,b){ return String(a==null?'':a)===String(b==null?'':b).trim(); }; if(!ig(M0.limite,$('#e-ml').value)||!ig(M0.escolas,$('#e-me').value)||!ig(M0.preco,$('#e-mp').value)) corpo.medida={limite:$('#e-ml').value.trim(), escolas:$('#e-me').value.trim(), preco:$('#e-mp').value.trim()}; }
-      if(corpo.estado==='suspensa' && x.estado!=='suspensa' && !confirm('Suspender '+e.nome+'? Ninguém da escola consegue entrar até reactivar.')){ b.disabled=false; return; }
+      return GSD.se(corpo.estado==='suspensa' && x.estado!=='suspensa', function(){ return 'Suspender '+e.nome+'? Ninguém da escola consegue entrar até reactivar.'; }).then(function(_ok){ if(!_ok) { b.disabled=false; return; }
       api('/pl/escola-guardar',corpo).then(function(r){ b.disabled=false; if(!r.ok){ $('#e-e').innerHTML=erroCaixa(r.erro); return; } toast('Escola actualizada'); fechar(); recarregarTudo(); });
-    };
+    }.bind(this));};
     $('#e-atr').onclick=function(){ atribuir(e); };
     $('#e-smsok').onclick=function(){
       var b=this, n=parseInt(($('#e-smsn').value||'').replace(/\s/g,''),10);
       if(!n){ $('#e-smse').innerHTML=erroCaixa('Escreva quantos SMS (por exemplo 100, ou -20 para tirar).'); return; }
-      if(n<0 && !confirm('Tirar '+(-n)+' SMS a '+e.nome+'?')) return;
+      return GSD.se(n<0, function(){ return 'Tirar '+(-n)+' SMS a '+e.nome+'?'; }).then(function(_ok){ if(!_ok) return;
       b.disabled=true;
       api('/pl/sms-dar',{escola:x.id, sms:n, metodo:$('#e-smsm').value, valor:$('#e-smsval').value, avisar:$('#e-smsav').checked, por:(S.sessao&&S.sessao.nome)||''}).then(function(r){
         b.disabled=false; if(!r.ok){ $('#e-smse').innerHTML=erroCaixa(r.erro); return; }
         e.sms=r.creditos; $('#e-smsv').textContent=grp(r.creditos); $('#e-smsn').value=''; $('#e-smsval').value=''; $('#e-smse').innerHTML=''; toast((n>0?'+':'')+n+' SMS · saldo '+grp(r.creditos));
       });
-    };
+    }.bind(this));};
     $('#e-tr').onclick=function(){ transferir(e, function(){ carregar(); }); };
     $$('[data-eapr]').forEach(function(b){ b.onclick=function(){ var a=d.assinaturas[+b.getAttribute('data-eapr')]; a.escola_nome=e.nome; aprovar(a); }; });
     $$('[data-eanu]').forEach(function(b){ b.onclick=function(){ anular(d.assinaturas[+b.getAttribute('data-eanu')]); }; });
-    $$('[data-del]').forEach(function(b){ b.onclick=function(){ if(!confirm('Apagar este registo de transferência? O saldo volta a subir.')) return; b.disabled=true; api('/pl/transferencia-apagar',{id:b.getAttribute('data-del')}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; return; } toast('Registo apagado'); fechar(); carregar(); }); }; });
+    $$('[data-del]').forEach(function(b){ b.onclick=function(){ return GSD.se(true, function(){ return 'Apagar este registo de transferência? O saldo volta a subir.'; }).then(function(_ok){ if(!_ok) return; b.disabled=true; api('/pl/transferencia-apagar',{id:b.getAttribute('data-del')}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; return; } toast('Registo apagado'); fechar(); carregar(); }); }.bind(this));}; });
   });
 }
 

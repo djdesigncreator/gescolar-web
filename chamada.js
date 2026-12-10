@@ -6,6 +6,8 @@
    Antes de guardar aparece um resumo com quem faltou e quem chegou atrasado, para corrigir antes de confirmar. */
 (function(){
 'use strict';
+/* se a página ainda não tiver o dialogo.js (cópia antiga em memória), usa as janelas do navegador */
+if(!window.GSD) window.GSD={confirmar:function(m,o){return Promise.resolve(window.confirm((o&&o.titulo?o.titulo+'\n\n':'')+m));},se:function(c,f,o){return Promise.resolve(!c||window.confirm((o&&o.titulo?o.titulo+'\n\n':'')+(typeof f==='function'?f():f)));},pedir:function(m,v,o){return Promise.resolve(window.prompt((o&&o.titulo?o.titulo+'\n':'')+m,v==null?'':v));},avisar:function(m,o){window.alert((o&&o.titulo?o.titulo+'\n\n':'')+m);return Promise.resolve(true);}};
 var CSS = '' +
 '.gc{--gc-p:var(--ok,#168A52);--gc-f:var(--bad,#C0392B);--gc-a:var(--warn,#B7791F);--gc-j:var(--blue,#0A64DC)}' +
 '.gc-cab{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}' +
@@ -124,8 +126,8 @@ function montar(el, C, op){
     var tf=el.querySelector('[data-gc=tf]'); if(tf) tf.onclick=function(ev){ ev.preventDefault(); filtro=''; desenhar(); };
     var td=el.querySelector('[data-gc=todos]'); if(td) td.onclick=function(){
       var n=C.estudantes.filter(function(e){ return M[e.id]==='F'||M[e.id]==='A'; }).length;
-      if(n && !confirm('Marcar todos como presentes? Perde '+n+' falta(s)/atraso(s) já marcados.')) return;
-      C.estudantes.forEach(function(e){ if(M[e.id]!=='J') M[e.id]='P'; }); sujo=true; confirmar=false; desenhar(); };
+      return GSD.se(n, function(){ return 'Marcar todos como presentes? Perde '+n+' falta(s)/atraso(s) já marcados.'; }).then(function(_ok){ if(!_ok) return;
+      C.estudantes.forEach(function(e){ if(M[e.id]!=='J') M[e.id]='P'; }); sujo=true; confirmar=false; desenhar(); }.bind(this));};
     var rs=el.querySelector('[data-gc=restantes]'); if(rs) rs.onclick=function(){ C.estudantes.forEach(function(e){ if(M[e.id]==='U') M[e.id]='P'; }); sujo=true; erroMsg=''; if(filtro==='U') filtro=''; desenhar(); };
     el.querySelector('[data-gc=sum]').oninput=function(){ sumario=this.value; sujo=true; };
     var rv=el.querySelector('[data-gc=rever]'); if(rv) rv.onclick=function(){

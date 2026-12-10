@@ -5,6 +5,8 @@
    A Direcção vê todos os chats, pode apagar mensagens e fechar ou reabrir chats. */
 (function(){
 'use strict';
+/* se a página ainda não tiver o dialogo.js (cópia antiga em memória), usa as janelas do navegador */
+if(!window.GSD) window.GSD={confirmar:function(m,o){return Promise.resolve(window.confirm((o&&o.titulo?o.titulo+'\n\n':'')+m));},se:function(c,f,o){return Promise.resolve(!c||window.confirm((o&&o.titulo?o.titulo+'\n\n':'')+(typeof f==='function'?f():f)));},pedir:function(m,v,o){return Promise.resolve(window.prompt((o&&o.titulo?o.titulo+'\n':'')+m,v==null?'':v));},avisar:function(m,o){window.alert((o&&o.titulo?o.titulo+'\n\n':'')+m);return Promise.resolve(true);}};
 var CSS = '' +
 '.gc-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px;flex-wrap:wrap}' +
 '.gc-top h3{margin:0;font:800 18px var(--f-display)}' +
@@ -182,9 +184,9 @@ function montar(el, op){
         if(novo){ api('/chat/lista',corpoBase({})).then(function(l){ if(!ligado()) return; if(l.ok){ S.lista=l; var x=l.chats.filter(function(z){ return z.id===r.id; })[0]; if(x) return abrir(x); } lista(); }); }
         else { c.nome=corpo.nome; c.encarregados=corpo.encarregados; c.so_professor=corpo.so_professor; abrir(c); } }); };
     var fx=q('fx'); if(fx) fx.onclick=function(){
-      if(c.activo && !confirm('Fechar este chat? Sai da lista dos estudantes e ninguém pode escrever.'+(papel==='direccao'?'':' Só a Direcção o pode reabrir.'))) return;
+      return GSD.se(c.activo, function(){ return 'Fechar este chat? Sai da lista dos estudantes e ninguém pode escrever.'+(papel==='direccao'?'':' Só a Direcção o pode reabrir.'); }).then(function(_ok){ if(!_ok) return;
       fx.disabled=true;
-      api('/chat/fechar',{id:c.id, reabrir:!c.activo}).then(function(r){ if(!ligado()) return; fx.disabled=false; if(!r.ok){ q('err').textContent=r.erro; return; } aviso(r.activo?'Chat reaberto':'Chat fechado'); lista(); }); };
+      api('/chat/fechar',{id:c.id, reabrir:!c.activo}).then(function(r){ if(!ligado()) return; fx.disabled=false; if(!r.ok){ q('err').textContent=r.erro; return; } aviso(r.activo?'Chat reaberto':'Chat fechado'); lista(); }); }.bind(this));};
   }
 
   /* ---------- conversa ---------- */
@@ -256,11 +258,11 @@ function montar(el, op){
       S.mais=r.mais; juntar(r.mensagens); desenhar(false); });
   }
   function apagar(id, b){
-    if(!confirm('Apagar esta mensagem para todos?')) return;
+    return GSD.se(true, function(){ return 'Apagar esta mensagem para todos?'; }).then(function(_ok){ if(!_ok) return;
     b.disabled=true;
     api('/chat/apagar',{id:id}).then(function(r){ if(!ligado()) return; if(!r.ok){ b.disabled=false; aviso(r.erro); return; }
       var m=S.ids[id]; if(m){ m.apagada=true; m.texto=''; m.ficheiro=null; } desenhar(null); });
-  }
+  }.bind(this));}
   function compositor(){
     var c=S.chat, cx=el.querySelector('[data-c]'); if(!cx) return;
     if(!c.pode_escrever){

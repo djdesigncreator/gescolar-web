@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* v6.8: esta página não pode ser aberta dentro de outra (protecção contra cliques enganados) */try{ if(window.top!==window.self){ window.top.location=window.self.location.href; } }catch(e){ document.documentElement.style.display="none"; }</script>
 <script src="tema.js"></script>
+<script src="dialogo.js"></script>
 <script src="i18n.js" charset="utf-8"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B2A4A">
@@ -140,7 +141,7 @@ label.pt-it{cursor:pointer}
 <body>
 <div id="root"><div class="carregar"><div class="spinner"></div>A abrir…</div></div>
 <div class="toasts" id="toasts"></div>
-<script src="offline.js?v=652" charset="utf-8"></script>
+<script src="offline.js?v=619" charset="utf-8"></script>
 <script src="pauta.js" charset="utf-8"></script>
 <script src="chamada.js" charset="utf-8"></script>
 <script src="chat.js" charset="utf-8"></script>
@@ -227,12 +228,12 @@ function casca(){
     '<nav class="pt-tabs">'+abasP().map(function(a){ return '<button class="'+(S.aba===a[0]?'on':'')+'" data-aba="'+a[0]+'">'+ic(a[2])+a[1]+'</button>'; }).join('')+'</nav>'+
     '</div></header><main class="pt-main'+(S.aba==='notas'?' largo':'')+'" id="pg"></main>'+
     '<nav class="pt-nav'+(abasP().length>6?' mt':'')+'" style="grid-template-columns:repeat('+abasP().length+',1fr)">'+abasP().map(function(a){ return '<button class="'+(S.aba===a[0]?'on':'')+'" data-aba="'+a[0]+'">'+ic(a[2])+a[1]+'</button>'; }).join('')+'</nav></div>';
-  $('#sair').onclick=function(){ if(sujo() && !confirm('Tem notas por guardar. Sair mesmo assim?')) return; var n=OFF?OFF.estado().pendentes:0; if(n && !confirm('Tem '+n+' alteração(ões) por enviar. Ficam guardadas neste aparelho e seguem quando voltar a entrar com internet. Sair mesmo assim?')) return; sair(); };
+  $('#sair').onclick=function(){ return GSD.se(sujo(), function(){ return 'Tem notas por guardar. Sair mesmo assim?'; }).then(function(_ok){ if(!_ok) return; var n=OFF?OFF.estado().pendentes:0; return GSD.se(n, function(){ return 'Tem '+n+' alteração(ões) por enviar. Ficam guardadas neste aparelho e seguem quando voltar a entrar com internet. Sair mesmo assim?'; }).then(function(_ok){ if(!_ok) return; sair(); }.bind(this));}.bind(this));};
   $$('[data-aba]').forEach(function(b){ b.onclick=function(){ ir(b.getAttribute('data-aba')); }; });
   if(!abasP().some(function(a){ return a[0]===S.aba; })) S.aba='inicio';
   ({inicio:soInstrutor()?pInicioInstrutor:pInicio,chamada:pChamada,notas:pNotas,horario:pHorario,avisos:pAvisos,praticas:pPraticas,diario:pDiario,codigo:pCodigoProf,chat:pChat,planos:pPlanos,online:pOnline}[S.aba]||pInicio)();
 }
-function ir(a){ if(a!==S.aba && sujo() && !confirm('Tem notas por guardar. Sair desta página mesmo assim?')) return; if(a!=='notas') S.ed=null; if(a!=='chamada') S.ch=null; if(a!=='diario') S.di=null; S.aba=a; try{ history.replaceState(null,'','#'+a); }catch(e){} casca(); window.scrollTo(0,0); }
+function ir(a){ return GSD.se(a!==S.aba && sujo(), function(){ return 'Tem notas por guardar. Sair desta página mesmo assim?'; }).then(function(_ok){ if(!_ok) return; if(a!=='notas') S.ed=null; if(a!=='chamada') S.ch=null; if(a!=='diario') S.di=null; S.aba=a; try{ history.replaceState(null,'','#'+a); }catch(e){} casca(); window.scrollTo(0,0); }.bind(this));}
 
 function aulaHtml(a, agora, comChamada){ return '<div class="aula'+(agora?' agora':'')+'"><div class="hr">'+a.i+'<br>'+a.f+'</div><div class="barra" style="background:'+esc(a.cor)+'"></div><div class="tx"><b>'+esc(a.disciplina)+' · '+esc(a.turma)+(agora?' <span class="pill info">Agora</span>':'')+'</b><small>'+esc(a.sala||'Sala da turma')+'</small></div>'+
   (comChamada?'<button class="btn sm '+(a.chamada?'':'pri')+'" style="align-self:center" data-ch="'+esc(a.turma_id+'|'+a.tempo)+'">'+(a.chamada?ic('check')+'Feita':'Chamada')+'</button>':'')+'</div>'; }
@@ -277,8 +278,8 @@ function pChamada(){
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input class="inp" type="date" id="ch-d" value="'+S.chData+'" min="'+somaDias(hoje,-14)+'" max="'+hoje+'" style="height:42px;flex:none">'+
     (L.length?'<select class="sel" id="ch-a" style="height:42px;flex:1;min-width:200px">'+L.map(function(a){ var k=a.turma_id+'|'+a.tempo; return '<option value="'+esc(k)+'"'+(k===S.chAula?' selected':'')+'>'+esc(a.diaInteiro?'Chamada do dia · '+a.turma:a.i+' · '+a.disciplina+' · '+a.turma)+'</option>'; }).join('')+'</select>':'')+'</div>'+
     (L.length?'<section class="card card-b" id="ch"></section>':vazio('cal','Sem aulas neste dia','Escolha outra data. Pode fazer ou corrigir chamadas dos últimos 14 dias.'));
-  $('#ch-d').onchange=function(){ var v=this.value; if(!v) return; if(sujo() && !confirm('Tem uma chamada por guardar. Mudar mesmo assim?')){ this.value=S.chData; return; } if(v>hoje||v<somaDias(hoje,-14)){ toast('Escolha uma data dos últimos 14 dias'); this.value=S.chData; return; } S.chData=v; S.chAula=''; S.ch=null; pChamada(); };
-  var sa=$('#ch-a'); if(sa) sa.onchange=function(){ if(sujo() && !confirm('Tem uma chamada por guardar. Mudar mesmo assim?')){ this.value=S.chAula; return; } S.chAula=this.value; S.ch=null; abrir(); };
+  $('#ch-d').onchange=function(){ var v=this.value; if(!v) return; return GSD.se(sujo(), function(){ return 'Tem uma chamada por guardar. Mudar mesmo assim?'; }).then(function(_ok){ if(!_ok) { this.value=S.chData; return; } if(v>hoje||v<somaDias(hoje,-14)){ toast('Escolha uma data dos últimos 14 dias'); this.value=S.chData; return; } S.chData=v; S.chAula=''; S.ch=null; pChamada(); }.bind(this));};
+  var sa=$('#ch-a'); if(sa) sa.onchange=function(){ return GSD.se(sujo(), function(){ return 'Tem uma chamada por guardar. Mudar mesmo assim?'; }).then(function(_ok){ if(!_ok) { this.value=S.chAula; return; } S.chAula=this.value; S.ch=null; abrir(); }.bind(this));};
   if(L.length) abrir();
   function abrir(){
     var p=S.chAula.split('|'); $('#ch').innerHTML='<div class="carregar"><div class="spinner"></div>A abrir a chamada…</div>';
@@ -304,7 +305,7 @@ function pNotas(){
       '<select class="sel" id="n-par" style="flex:1;min-width:200px;height:42px">'+d.turmas.map(function(t){ var k=t.turma+'|'+t.disciplina; return '<option value="'+esc(k)+'"'+(k===S.par?' selected':'')+'>'+esc(t.disciplina_nome+' · '+t.turma_nome)+'</option>'; }).join('')+'</select>'+
       '<select class="sel" id="n-tri" style="height:42px">'+(semP?[1,2]:[1,2,3]).map(function(t){ return '<option value="'+t+'"'+(t===S.tri?' selected':'')+'>'+t+'º '+(semP?'semestre':'trimestre')+'</option>'; }).join('')+'</select></div>'+
     '<section class="card card-b" id="ed"><div class="carregar"><div class="spinner"></div>A abrir a pauta…</div></section>';
-  function mudar(){ var np=$('#n-par').value, nt=+$('#n-tri').value; if(sujo() && !confirm('Tem notas por guardar. Mudar mesmo assim?')){ $('#n-par').value=S.par; $('#n-tri').value=S.tri; return; } S.par=np; S.tri=nt; var nv=d.turmas.filter(function(t){ return t.turma+'|'+t.disciplina===np; })[0]; if(!!(nv&&nv.sem)!==semP){ pNotas(); return; } abrir(); }
+  function mudar(){ var np=$('#n-par').value, nt=+$('#n-tri').value; return GSD.se(sujo(), function(){ return 'Tem notas por guardar. Mudar mesmo assim?'; }).then(function(_ok){ if(!_ok) { $('#n-par').value=S.par; $('#n-tri').value=S.tri; return; } S.par=np; S.tri=nt; var nv=d.turmas.filter(function(t){ return t.turma+'|'+t.disciplina===np; })[0]; if(!!(nv&&nv.sem)!==semP){ pNotas(); return; } abrir(); }.bind(this));}
   $('#n-par').onchange=mudar; $('#n-tri').onchange=mudar;
   abrir();
   function abrir(){
@@ -335,10 +336,10 @@ function pDiario(){
       (turmas.length>1?'<select class="sel" id="di-t" style="height:42px;flex:1;min-width:180px">'+turmas.map(function(t){ return '<option value="'+esc(t.turma)+'"'+(t.turma===S.diTurma?' selected':'')+'>'+esc(t.turma_nome)+'</option>'; }).join('')+'</select>':'<div style="flex:1;align-self:center;font-weight:700">'+esc(turmas[0].turma_nome)+'</div>')+
       '<input class="inp" type="date" id="di-d" value="'+S.diData+'" min="'+somaDias(hoje,-7)+'" max="'+hoje+'" style="height:42px;flex:none"></div>'+
     '<div id="di"><div class="carregar"><div class="spinner"></div>A abrir o diário…</div></div>';
-  function trocar(f){ if(S.di && S.di.sujo && !confirm('Tem o diário por guardar. Mudar mesmo assim?')) return false; f(); S.di=null; abrir(); return true; }
-  var st=$('#di-t'); if(st) st.onchange=function(){ var v=this.value; if(!trocar(function(){ S.diTurma=v; })) this.value=S.diTurma; };
+  function trocar(f){ return GSD.se(S.di && S.di.sujo, 'Tem o diário por guardar. Mudar mesmo assim?').then(function(_ok){ if(!_ok) return false; f(); S.di=null; abrir(); return true; }); }
+  var st=$('#di-t'); if(st) st.onchange=function(){ var v=this.value, el=this; trocar(function(){ S.diTurma=v; }).then(function(ok){ if(!ok) el.value=S.diTurma; }); };
   $('#di-d').onchange=function(){ var v=this.value; if(!v||v>hoje||v<somaDias(hoje,-7)){ toast('Escolha hoje ou um dos últimos 7 dias'); this.value=S.diData; return; }
-    if(!trocar(function(){ S.diData=v; })) this.value=S.diData; };
+    var el=this; trocar(function(){ S.diData=v; }).then(function(ok){ if(!ok) el.value=S.diData; }); };
   abrir();
   function abrir(){
     $('#di').innerHTML='<div class="carregar"><div class="spinner"></div>A abrir o diário…</div>';

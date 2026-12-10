@@ -1,3 +1,5 @@
+/* se a página ainda não tiver o dialogo.js (cópia antiga em memória), usa as janelas do navegador */
+if(!window.GSD) window.GSD={confirmar:function(m,o){return Promise.resolve(window.confirm((o&&o.titulo?o.titulo+'\n\n':'')+m));},se:function(c,f,o){return Promise.resolve(!c||window.confirm((o&&o.titulo?o.titulo+'\n\n':'')+(typeof f==='function'?f():f)));},pedir:function(m,v,o){return Promise.resolve(window.prompt((o&&o.titulo?o.titulo+'\n':'')+m,v==null?'':v));},avisar:function(m,o){window.alert((o&&o.titulo?o.titulo+'\n\n':'')+m);return Promise.resolve(true);}};
 /* ============================================================
    Gescolar · modo offline (v6.5.2)
    Usado pela área do professor, pelo portal das famílias e pela Direcção. Sem internet:
@@ -294,10 +296,10 @@ window.GSOffline = (function () {
           if (!b) return;
           if (b.hasAttribute('data-agora')) { b.disabled = true; b.textContent = 'A enviar…'; sincronizar(true); return; }
           var id = Number(b.getAttribute('data-x') || b.getAttribute('data-f')), it = L.filter(function (z) { return z.id === id; })[0]; if (!it) return;
-          if (b.hasAttribute('data-x')) { if (!confirm('Descartar esta alteração? O que fez sem internet neste registo perde-se.')) return; filaTirar(id).then(contar).then(painel); return; }
-          if (!confirm('Enviar a sua versão? Substitui o que está agora no servidor para este registo.')) return;
+          if (b.hasAttribute('data-x')) { GSD.confirmar('Descartar esta alteração? O que fez sem internet neste registo perde-se.', { ok: 'Sim, descartar' }).then(function (ok) { if (ok) filaTirar(id).then(contar).then(painel); }); return; }
+          return GSD.se(true, function(){ return 'Enviar a sua versão? Substitui o que está agora no servidor para este registo.'; }).then(function(_ok){ if(!_ok) return;
           it.forcar = true; it.estado = 'espera'; it.erro = ''; filaPor(it).then(function () { sincronizar(true); });
-        };
+        }.bind(this));};
       });
     }
 

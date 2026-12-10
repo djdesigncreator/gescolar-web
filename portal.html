@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-src 'self' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* v6.8: esta página não pode ser aberta dentro de outra (protecção contra cliques enganados) */try{ if(window.top!==window.self){ window.top.location=window.self.location.href; } }catch(e){ document.documentElement.style.display="none"; }</script>
 <script src="tema.js"></script>
+<script src="dialogo.js"></script>
 <script src="i18n.js" charset="utf-8"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B2A4A">
@@ -132,7 +133,7 @@ label.pt-it{cursor:pointer}
 <body>
 <div id="root"><div class="carregar"><div class="spinner"></div>A abrir…</div></div>
 <div class="toasts" id="toasts"></div>
-<script src="offline.js?v=652" charset="utf-8"></script>
+<script src="offline.js?v=619" charset="utf-8"></script>
 <script src="checkout.js" charset="utf-8"></script>
 <script src="chat.js" charset="utf-8"></script>
 <script src="aulas.js" charset="utf-8"></script>
@@ -325,9 +326,9 @@ function gerirAutorizados(){
     '<label class="field">Telemóvel<input class="inp" id="au-t" inputmode="tel" maxlength="13" placeholder="84 123 4567"></label>'+
     '<div id="au-e"></div><p class="small muted" style="margin:6px 0 0">A escola confirma a identidade de quem vem buscar a criança. No máximo 8 pessoas.</p></div></div>'+
     '<div class="modal-f"><button class="btn" data-fechar>Fechar</button><button class="btn pri" id="au-ok">Acrescentar</button></div>');
-  function ligar(){ $$('[data-tira]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-tira'); if(!confirm('Retirar esta pessoa da lista?')) return; b.disabled=true;
+  function ligar(){ $$('[data-tira]').forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-tira'); return GSD.se(true, function(){ return 'Retirar esta pessoa da lista?'; }).then(function(_ok){ if(!_ok) return; b.disabled=true;
     api('/p/autorizado-apagar',{id:id}).then(function(r){ if(!r.ok){ toast(r.erro); b.disabled=false; return; }
-      e.escolinha.autorizados=e.escolinha.autorizados.filter(function(a){ return a.id!==id; }); $('#au-l').innerHTML=lista(); ligar(); toast('Pessoa retirada'); pagina(); }); }; }); }
+      e.escolinha.autorizados=e.escolinha.autorizados.filter(function(a){ return a.id!==id; }); $('#au-l').innerHTML=lista(); ligar(); toast('Pessoa retirada'); pagina(); }); }.bind(this));}; }); }
   ligar();
   $('#au-ok').onclick=function(){ var btn=this, n=$('#au-n').value.trim(), p=$('#au-p').value.trim(), t=$('#au-t').value.trim(); $('#au-e').innerHTML='';
     btn.disabled=true;
@@ -569,11 +570,11 @@ function perguntaCodigo(){
   $$('[data-op]').forEach(function(b){ b.onclick=function(){ T.r[q.id]=+b.getAttribute('data-op'); if(T.k<n-1){ T.k++; } perguntaCodigo(); }; });
   $('#cd-ant').onclick=function(){ if(T.k){ T.k--; perguntaCodigo(); } };
   var s=$('#cd-seg'); if(s) s.onclick=function(){ T.k++; perguntaCodigo(); };
-  $('#cd-sair').onclick=function(){ if(confirm('Desistir deste teste? As respostas não ficam guardadas.')){ S.teste=null; pCodigoP(); } };
-  var f=$('#cd-fim'); if(f) f.onclick=function(){ var falta=n-Object.keys(T.r).length; if(falta && !confirm('Ainda tem '+falta+' pergunta(s) sem resposta. Contam como erradas. Entregar mesmo assim?')) return;
+  $('#cd-sair').onclick=function(){ GSD.confirmar('Desistir deste teste? As respostas não ficam guardadas.', {ok:'Sim, desistir', cancelar:'Continuar o teste'}).then(function(ok){ if(ok){ S.teste=null; pCodigoP(); } }); };
+  var f=$('#cd-fim'); if(f) f.onclick=function(){ var falta=n-Object.keys(T.r).length; return GSD.se(falta, function(){ return 'Ainda tem '+falta+' pergunta(s) sem resposta. Contam como erradas. Entregar mesmo assim?'; }).then(function(_ok){ if(!_ok) return;
     f.disabled=true; f.textContent='A corrigir…';
     api('/p/codigo-corrigir',{estudante:T.est, token:T.token, respostas:T.r}).then(function(r){ if(!r.ok){ f.disabled=false; f.textContent='Entregar teste'; toast(r.erro); return; }
-      T.fim=r; var e=educando(); if(e&&e.conducao&&r.resumo) e.conducao.codigo=r.resumo; window.scrollTo(0,0); resultadoCodigo(); }); };
+      T.fim=r; var e=educando(); if(e&&e.conducao&&r.resumo) e.conducao.codigo=r.resumo; window.scrollTo(0,0); resultadoCodigo(); }); }.bind(this));};
 }
 function resultadoCodigo(){
   var T=S.teste, r=T.fim, alvo=(r.resumo&&r.resumo.alvo)||80, bom=r.pct>=alvo, erradas=r.correccao.filter(function(x){ return !x.acertou; });

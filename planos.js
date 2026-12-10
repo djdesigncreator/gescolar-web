@@ -7,6 +7,8 @@
    GSPlano.pill(estado) */
 (function(){
 'use strict';
+/* se a página ainda não tiver o dialogo.js (cópia antiga em memória), usa as janelas do navegador */
+if(!window.GSD) window.GSD={confirmar:function(m,o){return Promise.resolve(window.confirm((o&&o.titulo?o.titulo+'\n\n':'')+m));},se:function(c,f,o){return Promise.resolve(!c||window.confirm((o&&o.titulo?o.titulo+'\n\n':'')+(typeof f==='function'?f():f)));},pedir:function(m,v,o){return Promise.resolve(window.prompt((o&&o.titulo?o.titulo+'\n':'')+m,v==null?'':v));},avisar:function(m,o){window.alert((o&&o.titulo?o.titulo+'\n\n':'')+m);return Promise.resolve(true);}};
 var FUNCOES=['Introdução e Motivação','Mediação e Assimilação','Domínio e Consolidação','Controlo e Avaliação'];
 var TEMPOS45=[5,25,10,5];
 var TIPOS=['Introdução de nova matéria','Exercitação e consolidação','Revisão','Sistematização','Avaliação','Aula prática / laboratório'];
@@ -78,7 +80,7 @@ function folhaHTML(p, op){
   '</div>';
 }
 function imprimir(p, op){
-  var w=window.open('','_blank'); if(!w){ alert('O navegador bloqueou a janela. Permita janelas deste site e tente de novo.'); return; }
+  var w=window.open('','_blank'); if(!w){ GSD.avisar('O navegador bloqueou a janela. Permita janelas deste site e tente de novo.'); return; }
   w.document.write('<!doctype html><html lang="pt"><head><meta charset="utf-8"><title>Plano de aula · '+esc((p.dados&&p.dados.tema)||'')+'</title><style>@page{size:A4 landscape;margin:12mm}body{margin:0;padding:14px}@media print{body{padding:0}.np{display:none}}</style></head><body>'+
     '<div class="np" style="font-family:Arial,sans-serif;margin-bottom:12px"><button onclick="window.print()" style="font:700 14px Arial;padding:10px 16px;border-radius:8px;border:0;background:#0A64DC;color:#fff;cursor:pointer">Imprimir / Guardar em PDF</button></div>'+
     folhaHTML(p, op)+'<script>setTimeout(function(){ window.print(); },400);<\/script></body></html>');
@@ -146,18 +148,18 @@ function editor(el, op){
   function par(){ var k=parSel.split('|'); return {turma:k[0], disciplina:k[1]}; }
   function erroV(t){ var e=q('[data-err]'); if(e) e.textContent=t||''; }
   function ligar(){
-    q('[data-v]').onclick=function(){ ler(); if(sujo && !confirm('Tem alterações por guardar. Sair mesmo assim?')) return; if(op.voltar) op.voltar(); };
+    q('[data-v]').onclick=function(){ ler(); return GSD.se(sujo, function(){ return 'Tem alterações por guardar. Sair mesmo assim?'; }).then(function(_ok){ if(!_ok) return; if(op.voltar) op.voltar(); }.bind(this));};
     qa('input,textarea,select').forEach(function(x){ x.addEventListener('input',function(){ sujo=true; }); });
     qa('[data-c="tempo"],[data-k="duracao"]').forEach(function(x){ x.addEventListener('change',function(){ ler(); desenhar(); }); });
     q('[data-pr]').onclick=function(){ ler(); var x=par(), pr=(pares.filter(function(z){ return z.turma===x.turma&&z.disciplina===x.disciplina; })[0])||{};
       imprimir(Object.assign({}, p, {dados:d, turma_nome:pr.turma_nome, classe:pr.classe, disciplina_nome:pr.disciplina_nome, professor_nome:op.professor}), {escola:op.escola, logotipo:op.logotipo}); };
     q('[data-g]').onclick=function(){ guardar(false, this); };
     q('[data-s]').onclick=function(){ guardar(true, this); };
-    var dl=q('[data-del]'); if(dl) dl.onclick=function(){ if(!confirm('Apagar este plano de aula?')) return; dl.disabled=true;
-      op.api('/prof/plano-apagar',{id:p.id}).then(function(r){ dl.disabled=false; if(!r.ok){ erroV(r.erro); return; } aviso('Plano apagado'); sujo=false; if(op.voltar) op.voltar(); }); };
+    var dl=q('[data-del]'); if(dl) dl.onclick=function(){ return GSD.se(true, function(){ return 'Apagar este plano de aula?'; }).then(function(_ok){ if(!_ok) return; dl.disabled=true;
+      op.api('/prof/plano-apagar',{id:p.id}).then(function(r){ dl.disabled=false; if(!r.ok){ erroV(r.erro); return; } aviso('Plano apagado'); sujo=false; if(op.voltar) op.voltar(); }); }.bind(this));};
     var ia=q('[data-ia]'); if(ia) ia.onclick=function(){ ler(); if(String(d.tema||'').trim().length<3){ erroV('Escreva primeiro o tema da aula.'); var t=q('[data-k="tema"]'); if(t) t.focus(); return; }
       var temConteudo=d.objectivos || d.fases.some(function(f){ return f.conteudo||f.professor||f.aluno; });
-      if(temConteudo && !confirm('A IA vai substituir os objectivos, os meios, os métodos e as funções didácticas que já escreveu. Continuar?')) return;
+      return GSD.se(temConteudo, function(){ return 'A IA vai substituir os objectivos, os meios, os métodos e as funções didácticas que já escreveu. Continuar?'; }).then(function(_ok){ if(!_ok) return;
       ia.disabled=true; ia.textContent='A IA está a escrever…'; erroV('');
       var x=par();
       op.api('/prof/plano-ia',{turma:x.turma, disciplina:x.disciplina, tema:d.tema, unidade:d.unidade, tipo:d.tipo, duracao:d.duracao}).then(function(r){
@@ -165,12 +167,12 @@ function editor(el, op){
         if(!r.ok){ erroV(r.erro); return; }
         ['objectivos','competencias','meios','metodos','bibliografia'].forEach(function(k){ d[k]=r.dados[k]||''; }); d.fases=r.dados.fases; sujo=true; desenhar();
         aviso('Rascunho preenchido ('+r.usados+'/'+r.limite+' pedidos de IA este mês). Reveja tudo.'); });
-    };
+    }.bind(this));};
   }
   function guardar(submeter, b){
     ler(); erroV('');
     if(!parSel){ erroV('Não tem turmas e disciplinas atribuídas. Fale com a Direcção.'); return; }
-    if(submeter && !confirm('Submeter este plano à Direcção para o visto?')) return;
+    return GSD.se(submeter, function(){ return 'Submeter este plano à Direcção para o visto?'; }).then(function(_ok){ if(!_ok) return;
     var x=par(); b.disabled=true;
     op.api('/prof/plano-guardar',{id:p.id, turma:x.turma, disciplina:x.disciplina, data:p.data, dados:d, submeter:submeter}).then(function(r){
       b.disabled=false;
@@ -178,7 +180,7 @@ function editor(el, op){
       p.id=r.id; p.estado=r.estado; p.turma=x.turma; p.disciplina=x.disciplina; p.dados=d; sujo=false;
       aviso(submeter?'Plano submetido à Direcção':'Rascunho guardado'); desenhar();
     });
-  }
+  }.bind(this));}
   if(bloqueado){
     el.innerHTML='<div class="gpl-top"><button class="gpl-back" data-v>‹ Planos de aula</button></div><div class="gpl-top"><h3>'+esc(d.tema||'Plano de aula')+'</h3>'+pill(p.estado)+'</div>'+
       '<div class="gpl-msg" style="background:#E3F5EC">Este plano tem o visto da Direcção'+(p.visto_por?' ('+esc(p.visto_por)+', '+esc(dataPT(p.visto_em))+')':'')+'. Já não pode ser mudado; pode fazer uma cópia para outra aula.'+(p.comentario?'<div style="margin-top:4px"><b>Comentário:</b> '+linhas(p.comentario)+'</div>':'')+'</div>'+

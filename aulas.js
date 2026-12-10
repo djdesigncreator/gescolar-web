@@ -4,6 +4,8 @@
    Ao vivo: o professor transmite (câmara, microfone, ecrã); os alunos vêem, escrevem e levantam a mão; o professor deixa falar. */
 (function(){
 'use strict';
+/* se a página ainda não tiver o dialogo.js (cópia antiga em memória), usa as janelas do navegador */
+if(!window.GSD) window.GSD={confirmar:function(m,o){return Promise.resolve(window.confirm((o&&o.titulo?o.titulo+'\n\n':'')+m));},se:function(c,f,o){return Promise.resolve(!c||window.confirm((o&&o.titulo?o.titulo+'\n\n':'')+(typeof f==='function'?f():f)));},pedir:function(m,v,o){return Promise.resolve(window.prompt((o&&o.titulo?o.titulo+'\n':'')+m,v==null?'':v));},avisar:function(m,o){window.alert((o&&o.titulo?o.titulo+'\n\n':'')+m);return Promise.resolve(true);}};
 var TUS_URL='lib-tus.js';   // v6.8: bibliotecas servidas pelo próprio site
 var AGORA_URL='lib-agora.js';
 var CSS=''+
@@ -127,15 +129,15 @@ function montar(el, op){
   function ligar(){
     var r=S.d;
     qa('[data-pv]').forEach(function(b){ b.onclick=function(){ ver(r.videos[+b.getAttribute('data-pv')]); }; });
-    qa('[data-dv]').forEach(function(b){ b.onclick=function(){ var v=r.videos[+b.getAttribute('data-dv')]; if(!confirm('Apagar a aula «'+v.titulo+'»? O vídeo é apagado de vez.')) return; b.disabled=true;
-      api('/videos/apagar',{id:v.id}).then(function(x){ if(!x.ok){ b.disabled=false; aviso(x.erro); return; } aviso('Vídeo apagado'); carregar(); }); }; });
+    qa('[data-dv]').forEach(function(b){ b.onclick=function(){ var v=r.videos[+b.getAttribute('data-dv')]; return GSD.se(true, function(){ return 'Apagar a aula «'+v.titulo+'»? O vídeo é apagado de vez.'; }).then(function(_ok){ if(!_ok) return; b.disabled=true;
+      api('/videos/apagar',{id:v.id}).then(function(x){ if(!x.ok){ b.disabled=false; aviso(x.erro); return; } aviso('Vídeo apagado'); carregar(); }); }.bind(this));}; });
     var nv=q('[data-nv]'); if(nv) nv.onclick=function(){ formVideo(); };
     var nl=q('[data-nl]'); if(nl) nl.onclick=function(){ formLive(true); };
     var ag=q('[data-ag]'); if(ag) ag.onclick=function(){ formLive(false); };
     qa('[data-en]').forEach(function(b){ b.onclick=function(){ sala(b.getAttribute('data-en')); }; });
     qa('[data-cl]').forEach(function(b){ b.onclick=function(){ b.disabled=true; api('/aovivo/comecar',{id:b.getAttribute('data-cl')}).then(function(x){ b.disabled=false; if(!x.ok){ aviso(x.erro); return; } sala(b.getAttribute('data-cl')); }); }; });
-    qa('[data-tl]').forEach(function(b){ b.onclick=function(){ if(!confirm('Terminar esta aula ao vivo para todos?')) return; b.disabled=true; api('/aovivo/terminar',{id:b.getAttribute('data-tl')}).then(function(x){ if(!x.ok){ b.disabled=false; aviso(x.erro); return; } aviso('Aula terminada'); carregar(); }); }; });
-    qa('[data-al]').forEach(function(b){ b.onclick=function(){ if(!confirm('Apagar esta aula agendada?')) return; b.disabled=true; api('/aovivo/apagar',{id:b.getAttribute('data-al')}).then(function(x){ if(!x.ok){ b.disabled=false; aviso(x.erro); return; } carregar(); }); }; });
+    qa('[data-tl]').forEach(function(b){ b.onclick=function(){ return GSD.se(true, function(){ return 'Terminar esta aula ao vivo para todos?'; }).then(function(_ok){ if(!_ok) return; b.disabled=true; api('/aovivo/terminar',{id:b.getAttribute('data-tl')}).then(function(x){ if(!x.ok){ b.disabled=false; aviso(x.erro); return; } aviso('Aula terminada'); carregar(); }); }.bind(this));}; });
+    qa('[data-al]').forEach(function(b){ b.onclick=function(){ return GSD.se(true, function(){ return 'Apagar esta aula agendada?'; }).then(function(_ok){ if(!_ok) return; b.disabled=true; api('/aovivo/apagar',{id:b.getAttribute('data-al')}).then(function(x){ if(!x.ok){ b.disabled=false; aviso(x.erro); return; } carregar(); }); }.bind(this));}; });
     var ce=q('[data-ce]'); if(ce) ce.onclick=function(){ if(S.envio && S.envio.up){ S.envio.up.abort(); } S.envio=null; carregar(); };
   }
   function opcoesPares(){ return S.d.pares.map(function(p,i){ return '<option value="'+i+'">'+esc(p.turma_nome+' — '+p.disciplina_nome)+'</option>'; }).join(''); }
@@ -239,7 +241,7 @@ function montar(el, op){
         if((b=$o('[data-mic]'))) b.onclick=function(){ if(!E.mic) return; E.micOn=!E.micOn; E.mic.setEnabled(E.micOn); controles(); };
         if((b=$o('[data-cam]'))) b.onclick=function(){ if(!E.cam){ aviso('Sem câmara disponível.'); return; } E.camOn=!E.camOn; E.cam.setEnabled(E.camOn); if(!E.camOn && !E.ecra) msgMain('Câmara desligada: os alunos ouvem-no.'); else if(E.camOn && !E.ecra) E.cam.play($o('[data-main]'),{fit:'contain'}); controles(); };
         if((b=$o('[data-ecra]'))) b.onclick=partilhar;
-        if((b=$o('[data-fim]'))) b.onclick=function(){ if(!confirm('Terminar a aula para todos?')) return; api('/aovivo/terminar',{id:id}).then(function(){ sair('Aula terminada.'); carregar(); }); };
+        if((b=$o('[data-fim]'))) b.onclick=function(){ return GSD.se(true, function(){ return 'Terminar a aula para todos?'; }).then(function(_ok){ if(!_ok) return; api('/aovivo/terminar',{id:id}).then(function(){ sair('Aula terminada.'); carregar(); }); }.bind(this));};
         if((b=$o('[data-mao]'))) b.onclick=function(){ E.mao=!E.mao; api('/aovivo/sinal',{id:id, tipo:E.mao?'mao':'baixar'}); controles(); };
         if((b=$o('[data-poupar]'))) b.onclick=function(){ E.poupar=!E.poupar; if(E.client && E.host_uid) E.client.setRemoteVideoStreamType(E.host_uid, E.poupar?1:0).catch(function(){}); controles(); };
         if((b=$o('[data-audio]'))) b.onclick=function(){ E.soAudio=!E.soAudio; var u=E.users[E.host_uid]; if(E.client && u){ if(E.soAudio){ E.client.unsubscribe(u,'video').catch(function(){}); msgMain('Só áudio: está a ouvir o professor sem imagem (gasta muito menos dados).'); } else if(u.hasVideo) E.client.subscribe(u,'video').then(function(){ if(u.videoTrack) { $o('[data-main]').innerHTML=''; u.videoTrack.play($o('[data-main]'),{fit:'contain'}); } }).catch(function(){}); } controles(); };
@@ -262,7 +264,7 @@ function montar(el, op){
       var inp=$o('[data-msg]');
       function enviarMsg(){ var t=inp.value.trim(); if(!t) return; inp.value=''; api('/aovivo/sinal',{id:id, tipo:'msg', texto:t}).then(function(x){ if(!x.ok) aviso(x.erro); puxar(); }); }
       if(inp){ inp.onkeydown=function(e){ if(e.key==='Enter') enviarMsg(); }; $o('[data-env]').onclick=enviarMsg; }
-      $o('[data-sair]').onclick=function(){ if(r.host && !confirm('Sair da sala? A aula continua para os alunos até carregar em «Terminar aula».')) return; sair(); };
+      $o('[data-sair]').onclick=function(){ return GSD.se(r.host, function(){ return 'Sair da sala? A aula continua para os alunos até carregar em «Terminar aula».'; }).then(function(_ok){ if(!_ok) return; sair(); }.bind(this));};
       function puxar(){
         api('/aovivo/eventos',{id:id, depois:E.seq}).then(function(x){
           if(!x.ok || E.fim) return;
