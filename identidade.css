@@ -253,3 +253,30 @@ tfoot td{border-top:2px solid var(--line);padding-top:12px}
 .av-bar .av-n{flex:1 1 260px;font-size:12.5px;color:var(--muted);line-height:1.4}
 .av-bar .av-n a{color:var(--blue);font-weight:700;text-decoration:none}
 @media (max-width:640px){.av-bar .seg-b{flex-wrap:wrap}.av-bar .seg-b button{flex:1 1 auto}}
+
+/* 6.14.0 · menu lateral só com o menu; conta, segurança, língua e sair passam para o topo */
+.side{gap:12px;padding-bottom:10px}
+.side .brand img{width:34px;height:34px}
+.side .school{padding-top:8px;padding-bottom:8px}
+.side .school span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side .school-b em{margin-top:3px}
+.nav{gap:1px}
+.nav button{padding:4px 12px;font-size:13.5px;line-height:1.3}
+.nav button span:first-of-type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nav .grp{padding:7px 10px 1px;font-size:10px}
+.nav svg{width:17px;height:17px}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:10px;min-width:0}
+.top-seg{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid color-mix(in srgb,#1f9d61 35%,transparent);background:color-mix(in srgb,#1f9d61 10%,transparent);color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s}
+.top-seg:hover{background:color-mix(in srgb,#1f9d61 20%,transparent)}
+.top-seg svg{flex:none;width:16px;height:16px;color:#1f9d61}
+.top-r .gs-lng{flex:none;color:var(--muted)}
+.top-me{display:flex;align-items:center;gap:8px;min-width:0}
+.top-me .av{width:30px;height:30px;font-size:11.5px}
+.top-me .who{font-size:12.5px;line-height:1.2;min-width:0;max-width:150px}
+.top-me .who strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-me .who span{color:var(--muted);font-size:11.5px}
+.top-sair{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;color:var(--muted);text-decoration:none;font-size:12.5px;font-weight:600;white-space:nowrap}
+.top-sair:hover{color:var(--bad);background:var(--surface2)}
+@media (max-width:1180px){.top-seg span,.top-me .who{display:none}.top-seg{padding:7px}}
+@media (max-width:900px){.top>*{order:3}.top>.menu-btn{order:0}.top>.top-title{order:1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top>.top-title>svg{display:none}.top>.top-r{order:2;margin-left:0;gap:6px}.top-sair span{display:none}.top-sair{padding:7px}}
+@media print{.top-r{display:none!important}}

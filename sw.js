@@ -2,7 +2,7 @@
    Guarda as páginas e os ficheiros do site no aparelho, para abrirem sem internet.
    Regra: primeiro a rede (para vir sempre a versão mais nova); se a rede falhar ou demorar, a cópia guardada.
    Não toca nos pedidos ao servidor (POST): esses são tratados pelo offline.js. */
-const VERSAO = 'gescolar-6.13.0';
+const VERSAO = 'gescolar-6.14.0';
 const NUCLEO = ['professor.html', 'acesso.html', 'portal.html', 'direccao.html', 'entrar.html', 'checkout.js', 'gescolar.css', 'identidade.css', 'i18n.js', 'pauta.js', 'chamada.js', 'chat.js', 'planos.js', 'aulas.js', 'offline.js?v=652', 'lib-xlsx.js', 'lib-html2pdf.js', 'logo.png', 'icone-192.png', 'icone-512.png', 'manifest.webmanifest'];
 const FONTES = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 

@@ -200,7 +200,7 @@ try{ var h=(location.hash||'').slice(1); if(h) S.pag=h; }catch(e){}
 
 /* ---------- casca ---------- */
 var NAV = [['Arranque'],['painel','Painel','home'],['turmas','Turmas e salas','layers'],['disciplinas','Disciplinas','book'],['professores','Professores','board'],['estudantes','Estudantes','users'],['inscricoes','Inscrições online','link'],['matriculas','Matrículas e documentos','receipt'],
-  ['Financeiro'],['propinas','Propinas e multas','wallet'],['facturas','Facturas e recibos','receipt'],['entradas','Outras entradas','wallet'],['contabilidade','Contabilidade e Primavera','chart'],['saldo','Saldo e levantamentos','bank',0,1],
+  ['Financeiro'],['propinas','Propinas e multas','wallet'],['facturas','Facturas e recibos','receipt'],['entradas','Outras entradas','wallet'],['contabilidade','Contabilidade','chart'],['saldo','Saldo e levantamentos','bank',0,1],
   ['Escola'],['horarios','Horários','cal'],['presencas','Presenças e faltas','check'],['assiduidade','Assiduidade dos professores','board'],['pautas','Pautas e notas','grade'],['planos','Planos de aula','plano'],['online','Aulas online','video'],['comunicados','Comunicados','mega'],['chats','Chat das turmas','chat'],
   ['Relatórios'],['relatorios','Relatórios','chart'],
   ['Conta'],['equipa','Equipa da escola','users',0,1],['assinatura','Assinatura do Gescolar','receipt',0,1],['sms','SMS e emails','mega',0,1]];
@@ -231,22 +231,25 @@ function casca(){
     '<nav class="nav">'+navLista().filter(function(n){ return S.papel==='Direccao' || (!n[4] && !(n.length===1 && n[0]==='Conta')); }).map(function(n){ if(n.length===1) return '<div class="grp">'+n[0]+'</div>';
       if(n[3]) return '<button class="soon" type="button" tabindex="-1">'+ic(n[2])+'<span>'+n[1]+'</span><span class="em-breve">em breve</span></button>';
       return '<button type="button" class="'+(S.pag===n[0]?'on':'')+'" data-go="'+n[0]+'">'+ic(n[2])+'<span>'+n[1]+'</span></button>'; }).join('')+'</nav>'+
-    '<div class="me">'+av(S.nome||'?')+'<div class="who"><strong>'+esc(S.nome)+'</strong><span>Direcção</span></div></div>'+
-    '<button type="button" class="seguro" id="seguro">'+CADEADO+'<span><strong>Dados seguros</strong><small>Protegidos e só da sua escola</small></span></button>'+
-    '<div class="lng-row">'+GSI18n.seletor()+'</div>'+
-    '<a class="exit" href="#" id="sair">'+ic('out','width="14" height="14"')+'Sair</a></aside>'+
+    '</aside>'+
     '<div class="main"><header class="top"><button class="menu-btn" id="menu" aria-label="Menu">'+ic('menu','width="18" height="18"')+'</button>'+
     '<div class="top-title">'+ic('layers','width="16" height="16" style="color:var(--blue)"')+'Área da Direcção'+((S.escolas||[]).length>1?' · <b class="esc-top">'+esc(e.nome||'')+'</b>':'')+'</div>'+
     seloSituacao(e)+(e.sms!=null && S.papel==='Direccao'?'<button type="button" class="pill '+(e.sms<=0?'bad':e.sms<=5?'warn':'info')+'" data-go3="sms" title="SMS da escola" style="margin-left:8px;border:0;cursor:pointer;font:inherit;font-weight:700">'+(e.sms<=0?'Sem SMS':grp(e.sms)+' SMS')+'</button>':'')+(S.plataforma?'<a class="btn sm" href="plataforma.html" style="margin-left:8px;text-decoration:none">Plataforma</a>':'')+
+    '<div class="top-r"><button type="button" class="top-seg" id="seguro" title="Dados seguros · protegidos e só da sua escola">'+CADEADO+'<span>Dados seguros</span></button>'+GSI18n.seletor()+
+    '<div class="top-me" title="'+esc(S.nome||'')+'">'+av(S.nome||'?')+'<div class="who"><strong>'+esc(S.nome)+'</strong><span>'+(S.papel==='Direccao'?'Direcção':'Secretaria')+'</span></div></div>'+
+    '<a class="top-sair" href="#" id="sair" title="Sair">'+ic('out','width="15" height="15"')+'<span>Sair</span></a></div>'+
     '</header><main class="page" id="page"></main></div></div>';
   $('#sair').onclick=function(ev){ ev.preventDefault(); sair(); };
   $('#seguro').onclick=seguroModal;
   var es=$('#esc-sel'); if(es) es.onclick=escolasModal;
   $('#menu').onclick=function(ev){ ev.stopPropagation(); $('#side').classList.toggle('open'); };
   $$('[data-go]').forEach(function(b){ b.onclick=function(){ ir(b.getAttribute('data-go')); }; });
+  navMostrar();
   pagina();
 }
-function ir(p){ S.pag=p; try{ history.replaceState(null,'','#'+p); }catch(e){} var sd=$('#side'); if(sd) sd.classList.remove('open'); casca(); window.scrollTo(0,0); }
+function navPos(v){ var n=document.querySelector('#side .nav'); if(!n) return 0; if(v===undefined) return n.scrollTop; n.style.scrollBehavior='auto'; n.scrollTop=v; n.style.scrollBehavior=''; return v; }
+function navMostrar(){ var n=document.querySelector('#side .nav'), b=n&&n.querySelector('button.on'); if(!b) return; var r=b.getBoundingClientRect(), q=n.getBoundingClientRect(); if(r.top<q.top||r.bottom>q.bottom) navPos(n.scrollTop+(r.top-q.top)-(q.height-r.height)/2); }
+function ir(p){ S.pag=p; try{ history.replaceState(null,'','#'+p); }catch(e){} var pos=navPos(); casca(); navPos(pos); navMostrar(); window.scrollTo(0,0); }
 function aCarregar(){ $('#page').innerHTML='<div class="carregar"><div class="spinner"></div>A carregar…</div>'; }
 function ph(eb,t,sub,acc){ return '<div class="ph"><div><div class="eyebrow">'+eb+'</div><h1>'+t+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div><div class="actions">'+(acc||'')+'</div></div>'; }
 function erroCaixa(m){ return '<div class="msg-err">'+esc(m)+'</div>'; }
@@ -901,7 +904,7 @@ function pContabilidade(){
   aCarregar();
   api('/contabilidade').then(function(d){
     if(!d.ok){ $('#page').innerHTML=erroCaixa(d.erro); return; }
-    var c=d.config, pode=S.papel==='Direccao', modo=c.modo, tipo=c.tipo, hj=new Date(), p2=function(n){ return String(n).padStart(2,'0'); };
+    var c=d.config, em=d.emissao||{doc:'FR',serie:'',artigo:'',cliente:'',moeda:'MZN',empresa:''}, cliUnico=!!em.cliente, pode=S.papel==='Direccao', modo=c.modo, tipo=c.tipo, hj=new Date(), p2=function(n){ return String(n).padStart(2,'0'); };
     var hoje=hj.getFullYear()+'-'+p2(hj.getMonth()+1)+'-'+p2(hj.getDate()), ini=hoje.slice(0,8)+'01';
     function desenhar(){
       $('#page').innerHTML=ph('Financeiro','Contabilidade e Primavera','Escolha quem emite o documento de cada pagamento e leve os dados para a contabilidade da escola.','')+
@@ -917,15 +920,49 @@ function pContabilidade(){
               '<div class="frow" style="margin-top:12px"><label class="field">Utilizador do Primavera<input class="inp" id="cb-vn" value="'+esc(c.v10.utilizador)+'"></label><label class="field">Palavra-passe<input class="inp" id="cb-vx" type="password" autocomplete="new-password" placeholder="'+(c.tem_segredo&&c.tipo==='v10'?'guardada · escreva só para mudar':'')+'"></label></div>'+
               '<div class="frow" style="margin-top:12px"><label class="field">Código da empresa<input class="inp mono" id="cb-ve" placeholder="ex.: DEMO" value="'+esc(c.v10.empresa)+'"></label><div class="field">Linha<div class="seg-b"><button type="button" data-cl="professional" class="'+(c.v10.linha==='professional'?'on':'')+'">Professional</button><button type="button" data-cl="executive" class="'+(c.v10.linha==='executive'?'on':'')+'">Executive</button></div></div></div>'+
               '<p class="small muted" style="margin:8px 0 0">O servidor do Primavera tem de aceitar ligações de fora da escola. Peça ao técnico ou ao parceiro Primavera da escola. Crie no Primavera um utilizador só para o Gescolar.</p></div>'+
-            '<div class="aviso-p" style="margin-top:14px"><b>'+(c.emissao_activa?'Emissão pelo Primavera activa':c.testada?'Ligação testada a '+data(c.testada):'Ligação ainda por testar')+'</b><span>'+(c.emissao_activa?'Cada pagamento gera a factura-recibo no Primavera.':'Enquanto a emissão pelo Primavera não for activada pela equipa do Gescolar, a escola continua a emitir os recibos do Gescolar. Guarde os dados, teste a ligação e fale connosco para activar.')+'</span></div>'+
+            '<div class="aviso-p" style="margin-top:14px"><b>'+(c.emissao_activa?'Emissão pelo Primavera activa':c.testada?'Ligação testada a '+data(c.testada):'Ligação ainda por testar')+'</b><span>'+(c.emissao_activa?'Cada pagamento confirmado segue para o Primavera e o número da factura fica guardado no Gescolar.':'Guarde os dados e teste a ligação. Depois preencha «Emissão no Primavera», mais abaixo, e ligue-a. Até lá, a escola continua com os recibos do Gescolar.')+'</span></div>'+
           '</div>'+
           (pode?'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" id="cb-ok">'+ic('save')+'Guardar</button><button class="btn" id="cb-t" style="'+(modo==='primavera'?'':'display:none')+'">Testar ligação</button></div>':'<p class="small muted" style="margin:12px 0 0">Só a Direcção muda esta opção.</p>')+'<div id="cb-err"></div></section>'+
+        (c.modo==='primavera'?'<section class="card card-b" style="margin-bottom:16px"><div class="eyebrow" style="margin-bottom:10px">Emissão no Primavera</div>'+
+          '<p class="small muted" style="margin:0 0 12px">Escreva estes códigos tal como estão no Primavera da escola. O técnico ou o contabilista sabe quais são.</p>'+
+          '<div class="frow"><label class="field">Tipo de documento<input class="inp mono" id="pe-doc" maxlength="6" placeholder="FR" value="'+esc(em.doc||'FR')+'"'+(pode?'':' disabled')+'></label><label class="field">Série<input class="inp mono" id="pe-serie" maxlength="12" placeholder="ex.: 2026" value="'+esc(em.serie)+'"'+(pode?'':' disabled')+'></label></div>'+
+          '<div class="frow" style="margin-top:12px"><label class="field">Artigo usado para os valores pagos<input class="inp mono" id="pe-art" maxlength="48" placeholder="ex.: PROPINA" value="'+esc(em.artigo)+'"'+(pode?'':' disabled')+'></label><label class="field">Moeda<input class="inp mono" id="pe-moeda" maxlength="5" placeholder="MZN" value="'+esc(em.moeda||'MZN')+'"'+(pode?'':' disabled')+'></label></div>'+
+          (c.tipo==='jasmin'?'<label class="field" style="margin-top:12px">Chave da empresa no Jasmin<input class="inp mono" id="pe-emp" maxlength="40" value="'+esc(em.empresa)+'"'+(pode?'':' disabled')+'></label>':'')+
+          '<div class="field" style="margin-top:12px">Cliente de cada documento<div class="seg-b"><button type="button" data-pc="0" class="'+(cliUnico?'':'on')+'">Um cliente por estudante</button><button type="button" data-pc="1" class="'+(cliUnico?'on':'')+'">Um cliente único</button></div></div>'+
+          '<p class="small muted" id="pe-cli-n" style="margin:8px 0 0;'+(cliUnico?'display:none':'')+'">O Gescolar cria no Primavera um cliente por estudante, com o código GS seguido do número do estudante.</p>'+
+          '<label class="field" id="pe-cli-f" style="margin-top:10px;'+(cliUnico?'':'display:none')+'">Código do cliente único no Primavera<input class="inp mono" id="pe-cli" maxlength="20" placeholder="ex.: VD" value="'+esc(em.cliente)+'"'+(pode?'':' disabled')+'></label>'+
+          (pode?'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn pri" id="pe-ok">'+ic('save')+'Guardar códigos</button><button class="btn'+(c.emissao_activa?' danger':'')+'" id="pe-lig">'+(c.emissao_activa?'Desligar a emissão':'Ligar a emissão')+'</button></div>':'')+
+          '<div id="pe-err"></div><div id="pe-fila" style="margin-top:16px"></div></section>':'')+
         '<section class="card card-b"><div class="eyebrow" style="margin-bottom:10px">Exportar para a contabilidade</div>'+
           '<p class="small muted" style="margin:0 0 12px">Para quem usa outro programa, ou um Primavera sem ligação directa. O ficheiro Excel traz três folhas: clientes, documentos (uma linha por valor pago) e outras entradas. O contabilista importa-o no programa dele.</p>'+
           '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end"><label class="field">De<input class="inp" id="cb-de" type="date" max="'+hoje+'" value="'+ini+'"></label><label class="field">Até<input class="inp" id="cb-ate" type="date" max="'+hoje+'" value="'+hoje+'"></label><button class="btn pri" id="cb-ex">'+ic('download')+'Exportar Excel</button></div><div id="cb-ex-r" class="small muted" style="margin-top:10px"></div></section>';
       ligar();
     }
+    function emCorpo(){ return {doc:$('#pe-doc').value.trim(), serie:$('#pe-serie').value.trim(), artigo:$('#pe-art').value.trim(), moeda:$('#pe-moeda').value.trim(), empresa:$('#pe-emp')?$('#pe-emp').value.trim():'', cliente:cliUnico?$('#pe-cli').value.trim():''}; }
+    function fila(){
+      var cx=$('#pe-fila'); if(!cx) return;
+      api('/contabilidade-fila').then(function(r){ if(!r.ok){ cx.innerHTML=erroCaixa(r.erro); return; }
+        var t=r.totais, EST={pendente:['warn','À espera'],erro:['bad','Não aceite'],verificar:['warn','Confirmar no Primavera'],emitida:['ok','Emitida']};
+        cx.innerHTML='<div class="eyebrow" style="margin-bottom:8px">Pagamentos enviados ao Primavera</div>'+
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="pill ok">'+t.emitida+' emitidas</span><span class="pill '+(t.pendente?'warn':'muted')+'">'+t.pendente+' à espera</span><span class="pill '+(t.verificar?'warn':'muted')+'">'+t.verificar+' por confirmar</span><span class="pill '+(t.erro?'bad':'muted')+'">'+t.erro+' não aceites</span></div>'+
+          (r.lista.length?'<div class="tbl-wrap"><table><thead><tr><th>Pagamento</th><th>Estado</th><th>No Primavera</th><th></th></tr></thead><tbody>'+r.lista.map(function(x){ var e=EST[x.estado]||['muted',x.estado];
+            return '<tr><td><b class="mono">'+esc(x.documento)+'</b><div class="small muted">'+data(x.pago_em)+' · '+mt(x.valor)+'</div></td><td><span class="pill '+e[0]+'">'+e[1]+'</span></td><td>'+(x.estado==='emitida'?'<b class="mono">'+esc(x.numero)+'</b>':'<span class="small">'+esc(x.erro||'A enviar…')+'</span>')+'</td><td class="r">'+(pode&&x.estado!=='emitida'?'<button class="btn sm" data-re="'+esc(x.id)+'" data-est="'+esc(x.estado)+'" data-doc="'+esc(x.documento)+'">Enviar de novo</button>':'')+'</td></tr>'; }).join('')+'</tbody></table></div>'
+            :'<p class="small muted" style="margin:0">Ainda não há pagamentos enviados. O primeiro pagamento confirmado depois de ligar a emissão aparece aqui.</p>');
+        $$('[data-re]',cx).forEach(function(b){ b.onclick=function(){ var id=b.getAttribute('data-re');
+          var enviar=function(conf){ aGravar(b,true); api('/contabilidade-reemitir',{id:id,confirmo:conf}).then(function(q){ aGravar(b,false); if(!q.ok){ toast(q.erro||'Não foi possível enviar'); return; } toast(q.pagamento.estado==='emitida'?'Emitida no Primavera: '+q.pagamento.numero:'O Primavera ainda não aceitou'); fila(); }); };
+          if(b.getAttribute('data-est')!=='verificar'){ enviar(false); return; }
+          var m=modal('<div class="modal-h"><h3>Confirmar antes de enviar</h3></div><div class="modal-b"><p style="margin:0">Da primeira vez, o pedido saiu mas o Primavera não respondeu. Abra o Primavera e procure um documento com a referência <b class="mono">'+esc(b.getAttribute('data-doc'))+'</b>.</p><p class="small muted" style="margin:10px 0 0">Se já existir, não envie de novo: ficaria com dois documentos do mesmo pagamento.</p></div><div class="modal-f"><button class="btn" data-fechar>Cancelar</button><button class="btn pri" id="pe-conf">Não existe · enviar</button></div>');
+          $('#pe-conf',m).onclick=function(){ fechar(); enviar(true); }; }; });
+      });
+    }
     function ligar(){
+      fila();
+      if(pode && $('#pe-ok')){
+        $$('[data-pc]').forEach(function(b){ b.onclick=function(){ cliUnico=b.getAttribute('data-pc')==='1'; $$('[data-pc]').forEach(function(x){ x.classList.toggle('on',x===b); }); $('#pe-cli-f').style.display=cliUnico?'':'none'; $('#pe-cli-n').style.display=cliUnico?'none':''; }; });
+        var emGuardar=function(btn,extra){ aGravar(btn,true); var o=emCorpo(); if(extra) for(var k in extra) o[k]=extra[k]; return api('/contabilidade-emissao',o).then(function(r){ aGravar(btn,false); if(!r.ok){ $('#pe-err').innerHTML=erroCaixa(r.erro); return false; } c=r.config; em=r.emissao; cliUnico=!!em.cliente; return true; }); };
+        $('#pe-ok').onclick=function(){ emGuardar(this).then(function(ok){ if(ok){ toast('Códigos do Primavera guardados'); desenhar(); } }); };
+        $('#pe-lig').onclick=function(){ var liga=!c.emissao_activa; emGuardar(this,{activa:liga}).then(function(ok){ if(ok){ toast(liga?'Emissão pelo Primavera ligada':'Emissão pelo Primavera desligada'); desenhar(); } }); };
+      }
       if(pode){
         $$('[data-cm]').forEach(function(b){ b.onclick=function(){ modo=b.getAttribute('data-cm'); $$('[data-cm]').forEach(function(x){ x.classList.toggle('on',x===b); }); $('#cb-prim').style.display=modo==='primavera'?'':'none'; $('#cb-t').style.display=modo==='primavera'?'':'none'; }; });
         $$('[data-ct]').forEach(function(b){ b.onclick=function(){ tipo=b.getAttribute('data-ct'); $$('[data-ct]').forEach(function(x){ x.classList.toggle('on',x===b); }); $('#cb-j').style.display=tipo==='jasmin'?'':'none'; $('#cb-v').style.display=tipo==='v10'?'':'none'; }; });
