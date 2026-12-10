@@ -280,3 +280,13 @@ tfoot td{border-top:2px solid var(--line);padding-top:12px}
 @media (max-width:1180px){.top-seg span,.top-me .who{display:none}.top-seg{padding:7px}}
 @media (max-width:900px){.top>*{order:3}.top>.menu-btn{order:0}.top>.top-title{order:1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top>.top-title>svg{display:none}.top>.top-r{order:2;margin-left:0;gap:6px}.top-sair span{display:none}.top-sair{padding:7px}}
 @media print{.top-r{display:none!important}}
+
+/* 6.14.1 · níveis de multa em MT ou em percentagem */
+.nv-l .mu-nd{width:66px}
+.nv-l .mu-nv{width:88px}
+.nv-l{flex-wrap:nowrap}
+.nv-l>span{white-space:nowrap}
+@media (max-width:520px){.nv-l{gap:6px;font-size:12px}.nv-l .mu-nd{width:52px;padding-left:8px;padding-right:4px}.nv-l .mu-nv{width:64px;padding-left:8px;padding-right:4px}.nv-un button{padding:0 8px;min-width:34px}.nv-n{display:none}}
+.nv-un{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.nv-un button{border:0;background:var(--surface);color:var(--muted);font:inherit;font-size:12px;font-weight:800;padding:0 12px;height:36px;min-width:42px;cursor:pointer}
+.nv-un button.on{background:var(--blue);color:#fff}

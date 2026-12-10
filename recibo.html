@@ -187,7 +187,7 @@ function desenhar(){
           (contactos?'<p>'+esc(contactos)+'</p>':'')+
         '</div>'+
       '</div>'+
-      '<div class="doc"><div class="tp">'+(R.interno?'Recibo':'Factura-recibo')+'</div><div class="nr">'+esc(R.documento)+'</div>'+(R.primavera&&R.primavera.numero?'<div style="font-size:11px;color:#667;margin-top:4px;max-width:230px">Factura emitida no Primavera da escola: <b style="color:#223">'+esc(R.primavera.numero)+'</b></div>':R.interno?'<div style="font-size:11px;color:#667;margin-top:4px;max-width:230px">Documento interno da escola. Não substitui a factura emitida por programa certificado.</div>':'')+
+      '<div class="doc"><div class="tp">'+(R.interno?'Recibo':'Factura-recibo')+'</div><div class="nr">'+esc(R.documento)+'</div>'+(R.primavera&&R.primavera.numero?'<div style="font-size:11px;color:#667;margin-top:4px;max-width:230px">Documento fiscal emitido no '+esc(R.primavera.sistema||'Primavera')+' da escola: <b style="color:#223">'+esc(R.primavera.numero)+'</b></div>':R.interno?'<div style="font-size:11px;color:#667;margin-top:4px;max-width:230px">Documento interno da escola. Não substitui a factura emitida por programa certificado.</div>':'')+
         '<p>Data: <b style="color:var(--ink)">'+data(R.data)+'</b> '+esc(hora(R.data))+'</p><span class="orig">Original</span></div>'+
     '</div>'+
     '<div class="partes">'+
