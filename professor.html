@@ -98,6 +98,8 @@ label.pt-it{cursor:pointer}
 .dias button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;font:700 14px var(--f-body);color:var(--muted);cursor:pointer}
 .dias button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .dias button.hoje:not(.on){border-color:var(--blue);color:var(--blue)}
+.dias button{position:relative}.dias .pt-dot{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#C0392B}
+.pt-teste-caixa{background:#FDE8E6;border:1px solid #F2B8B1;color:#5C1610;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13.5px}.pt-teste-caixa b{display:block;font:800 14px var(--f-display);margin-bottom:2px}.pt-teste-caixa span{display:block;margin-top:3px}
 .aula{display:flex;gap:12px;align-items:stretch;padding:12px 14px;border-bottom:1px solid var(--line)}
 .aula:last-child{border-bottom:0}
 .aula .hr{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);width:52px;flex:none;line-height:1.35}
@@ -256,12 +258,13 @@ function pInicio(){
   var TT={}; (d.titular||[]).forEach(function(t){ TT[t.turma]=1; }); var outras=d.turmas.filter(function(t){ return !TT[t.turma]; }); TT=Object.keys(TT);
   $('#pg').innerHTML=
     '<div class="pt-hero"><span class="av" style="background:#0B2A4A">'+esc(iniciais(d.eu.nome))+'</span><div><b>Olá, '+esc(d.eu.nome.split(' ')[0])+'</b><span class="info">'+(TT.length? 'Titular da '+esc((d.titular||[]).map(function(t){ return t.turma_nome; }).join(', '))+(outras.length?' · mais '+outras.length+' disciplina(s)':'') : d.turmas.length+' turma(s)/disciplina(s) · '+d.aulas.length+' aulas por semana')+'</span></div></div>'+
-    blocoTitular(d, hoje)+
+    blocoAvaliacoes(d)+blocoTitular(d, hoje)+
     (!deHoje.length && TT.length && !d.aulas.length ? '' : '<div class="sec-t">Hoje · '+DIAS_L[hoje]+'</div>'+
     (deHoje.length? '<div class="lista">'+deHoje.map(function(a){ return aulaHtml(a, agoraM>=hm(a.i)&&agoraM<hm(a.f), true); }).join('')+'</div>' : vazio('cal','Sem aulas hoje', d.aulas.length?'Bom descanso.':'Quando a Direcção marcar o seu horário, as aulas aparecem aqui.')))+
     (outras.length? '<div class="sec-t">'+(TT.length?'Outras disciplinas':'As minhas turmas')+'</div><div class="lista">'+outras.map(function(t){ return '<div class="pt-it"><div style="width:6px;align-self:stretch;border-radius:4px;background:'+esc(t.cor)+'"></div><div class="tx"><b>'+esc(t.disciplina_nome)+' · '+esc(t.turma_nome)+'</b><small>'+t.estudantes+' estudantes</small></div>'+(t.esc?'<button class="btn sm pri" data-dir="'+esc(t.turma)+'">Diário</button>':'<button class="btn sm pri" data-lancar="'+esc(t.turma+'|'+t.disciplina)+'">Lançar notas</button>')+'</div>'; }).join('')+'</div>'
       : TT.length? '' : '<div class="sec-t">As minhas turmas</div>'+vazio('users','Ainda sem turmas','A Direcção liga-o às turmas pelo horário ou pelas disciplinas que dá. Fale com a secretaria.'));
   $$('[data-lancar]').forEach(function(b){ b.onclick=function(){ S.par=b.getAttribute('data-lancar'); ir('notas'); }; });
+  $$('#pg [data-aba]').forEach(function(b){ b.onclick=function(){ ir(b.getAttribute('data-aba')); }; });
   $$('[data-tnotas]').forEach(function(b){ b.onclick=function(){ var t=b.getAttribute('data-tnotas'), x=S.d.turmas.filter(function(z){ return z.turma===t; })[0]; if(x) S.par=x.turma+'|'+x.disciplina; ir('notas'); }; });
   $$('[data-dir]').forEach(function(b){ b.onclick=function(){ S.diTurma=b.getAttribute('data-dir'); ir('diario'); }; });
   $$('[data-ch]').forEach(function(b){ b.onclick=function(){ S.chData=S.d.hoje.data; S.chAula=b.getAttribute('data-ch'); ir('chamada'); }; });
@@ -436,12 +439,25 @@ function pHorario(){
   var hoje=new Date().getDay(); if(!S.dia || dias.indexOf(S.dia)<0) S.dia = dias.indexOf(hoje)>=0?hoje:dias[0];
   var agoraM=new Date().getHours()*60+new Date().getMinutes();
   var L=A.filter(function(a){ return a.dia===S.dia; });
+  // v6.22: os testes desta semana aparecem no dia e na aula em que caem
+  var T=S.d.testes||[], dataDe=function(d){ return dataDaSemana(d); }, doDia=T.filter(function(t){ return t.data===dataDe(S.dia); });
   $('#pg').innerHTML='<div class="sec-t" style="margin-top:4px">O meu horário <span class="small muted" style="font:500 13px var(--f-body)">'+A.length+' aulas por semana</span></div>'+
-    '<div class="dias">'+dias.map(function(d){ return '<button class="'+(d===S.dia?'on ':'')+(d===hoje?'hoje':'')+'" data-dia="'+d+'">'+DIAS_C[d]+'</button>'; }).join('')+'</div>'+
-    '<div class="lista">'+L.map(function(a){ return aulaHtml(a, S.dia===hoje && agoraM>=hm(a.i) && agoraM<hm(a.f)); }).join('')+'</div>';
+    '<div class="dias">'+dias.map(function(d){ var tem=T.some(function(t){ return t.data===dataDe(d); }); return '<button class="'+(d===S.dia?'on ':'')+(d===hoje?'hoje':'')+'" data-dia="'+d+'"'+(tem?' title="Há testes neste dia"':'')+'>'+DIAS_C[d]+(tem?'<i class="pt-dot"></i>':'')+'</button>'; }).join('')+'</div>'+
+    (doDia.length?'<div class="pt-teste-caixa"><b>Testes '+(dataDe(S.dia)===S.d.hoje.data?'hoje':'neste dia')+' · '+dataDe(S.dia).slice(8,10)+'/'+dataDe(S.dia).slice(5,7)+'</b>'+doDia.map(function(t){ return '<span>'+esc(t.inicio)+' · '+esc(t.disciplina)+' · '+esc(t.turma)+' · '+esc(t.tipo)+(t.titulo?' ('+esc(t.titulo)+')':'')+'</span>'; }).join('')+'</div>':'')+
+    '<div class="lista">'+L.map(function(a){ var t=doDia.filter(function(x){ return x.turma_id===a.turma_id && x.disciplina_id===a.disciplina_id && x.inicio<a.f && (x.fim||x.inicio)>=a.i; })[0];
+      return aulaHtml(a, S.dia===hoje && agoraM>=hm(a.i) && agoraM<hm(a.f)).replace('</b>', t?' <span class="pill bad">'+esc(t.tipo)+'</span></b>':'</b>'); }).join('')+'</div>';
   $$('[data-dia]').forEach(function(b){ b.onclick=function(){ S.dia=+b.getAttribute('data-dia'); pHorario(); }; });
 }
 
+// data (AAAA-MM-DD) do dia da semana «d» (1 = segunda) na semana actual; ao domingo, a semana que começa amanhã
+function dataDaSemana(d){ var n=new Date(), x=new Date(n.getFullYear(), n.getMonth(), n.getDate()+(d-n.getDay())); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+function blocoAvaliacoes(d){
+  var hoje=d.hoje.data, P=(d.periodos||[]), T=(d.testes||[]).filter(function(t){ return t.data>=hoje; }).slice(0,4), h='';
+  if(P.length && window.GSTestes && GSTestes.banner) h+='<div style="margin-top:14px">'+P.map(function(p){ return GSTestes.banner(p,hoje); }).join('')+'</div>';
+  if(T.length) h+='<div class="sec-t">Próximos testes <button class="link" data-aba="testes" style="font:600 13px var(--f-body);background:none;border:0;color:var(--blue);cursor:pointer">Ver todos</button></div><div class="lista">'+
+    T.map(function(t){ return '<div class="pt-it"><div style="width:6px;align-self:stretch;border-radius:4px;background:'+esc(t.cor)+'"></div><div class="tx"><b>'+esc(t.disciplina)+' · '+esc(t.turma)+'</b><small>'+(t.data===hoje?'Hoje':DIAS_C[new Date(t.data+'T12:00:00').getDay()]+' '+t.data.slice(8,10)+'/'+t.data.slice(5,7))+' · '+esc(t.inicio)+' · '+esc(t.tipo)+(t.titulo?' · '+esc(t.titulo):'')+'</small></div></div>'; }).join('')+'</div>';
+  return h;
+}
 /* ================= AVISOS ================= */
 
 /* ================= CÓDIGO DA ESTRADA (instrutores de condução) ================= */

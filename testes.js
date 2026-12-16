@@ -38,7 +38,12 @@ var CSS=''+
 '.gt-tb th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.gt-tb td.n{font-family:var(--f-mono,monospace);color:var(--muted);width:44px}'+
 '.gt-tb input{width:78px;height:38px;border:1px solid var(--line);border-radius:8px;text-align:center;font:600 15px var(--f-mono,monospace);background:var(--surface);color:var(--ink)}'+
 '.gt-tb input.mau{border-color:#C0392B;background:#FDE8E6}.gt-tb input.neg{color:#C0392B}'+
-'.gt-wrap{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:65vh}';
+'.gt-wrap{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:65vh}'+
+'.gt-per{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;margin-bottom:8px;background:#EAF2FF;border:1px solid #BFD5FA;color:#0B2A4A;flex-wrap:wrap}'+
+'.gt-per.agora{background:#FFF4D6;border-color:#F0D58A;color:#4A3A00}.gt-per.ex{background:#F3EEFF;border-color:#D6C8FA;color:#2E1A66}.gt-per.ex.agora{background:#FDE8E6;border-color:#F2B8B1;color:#5C1610}'+
+'.gt-per .ic{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.7);display:grid;place-items:center;flex:none;font:800 13px var(--f-display,inherit)}'+
+'.gt-per .tx{flex:1;min-width:180px}.gt-per b{display:block;font:800 15px var(--f-display,inherit)}.gt-per small{display:block;font-size:13px;margin-top:2px;opacity:.85}.gt-per .msg{font-size:13.5px;margin-top:6px;white-space:pre-wrap}'+
+'.gt-sec{font:800 15px var(--f-display,inherit);margin:6px 2px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}';
 function estilo(){ if(document.getElementById('gt-css')) return; var s=document.createElement('style'); s.id='gt-css'; s.textContent=CSS; document.head.appendChild(s); }
 function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 var DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
@@ -47,6 +52,15 @@ function diaLongo(d){ var x=new Date(d+'T12:00:00Z'); return DIAS[x.getUTCDay()]
 function fmt(n){ return n==null||isNaN(n)?'—':String(Math.round(n*10)/10).replace('.',','); }
 function periodo(p,t){ return t+'º '+(p&&p.periodos===2?'semestre':'trimestre'); }
 function triAgora(p){ var m=new Date().getMonth()+1; if(p&&p.periodos===2) return m<=7?1:2; return m<=5?1:(m<=8?2:3); }
+/* aviso de uma semana de testes ou de exames */
+function banner(p, hoje, acoes){
+  estilo();
+  var agora=p.inicio<=hoje&&p.fim>=hoje, falta=Math.round((new Date(p.inicio+'T12:00:00Z')-new Date(hoje+'T12:00:00Z'))/864e5);
+  var quando=agora?(p.fim===hoje?'Termina hoje':'A decorrer até '+dm(p.fim)):p.fim<hoje?'Terminou a '+dm(p.fim):falta===1?'Começa amanhã':'Começa daqui a '+falta+' dias';
+  return '<div class="gt-per'+(p.tipo==='exames'?' ex':'')+(agora?' agora':'')+'"><div class="ic">'+(p.tipo==='exames'?'EX':'T')+'</div><div class="tx"><b>'+esc(p.nome)+'</b>'+
+    '<small>'+esc(p.tipo_nome)+' de '+dm(p.inicio)+' a '+dm(p.fim)+' · '+esc(quando)+(p.turmas_nomes&&p.turmas_nomes.length?' · '+esc(p.turmas_nomes.join(', ')):(p.turmas&&p.turmas.length?'':' · Todas as turmas'))+'</small>'+
+    (p.mensagem?'<div class="msg">'+esc(p.mensagem)+'</div>':'')+'</div>'+(acoes||'')+'</div>';
+}
 var MODO_TXT={descritiva:'Nesta turma a avaliação é descritiva: o teste fica no calendário e a avaliação faz-se na página de Notas.',competencias:'Nesta turma a avaliação é por competências: o teste fica no calendário e os resultados lançam-se na página de Notas.'};
 
 function montar(el, op){
@@ -76,6 +90,13 @@ function montar(el, op){
       '<p class="gt-sub">'+(op.papel==='professor'?'Marque os testes das suas turmas. Os estudantes e encarregados vêem a data e a hora no portal.':'Testes marcados pelos professores e pela Direcção. Os estudantes e encarregados vêem-nos no portal.')+
       (porLancar?' <b>'+porLancar+' teste(s) com notas por lançar.</b>':'')+'</p>';
     if(!pares.length){ el.innerHTML=h+'<div class="gt-vazio"><b>Ainda sem turmas</b>'+(op.papel==='professor'?'Quando a Direcção o ligar a uma turma e disciplina, pode marcar testes aqui.':'Crie as turmas e as disciplinas primeiro.')+'</div>'; return; }
+    var PER=(d.periodos||[]).filter(function(p){ return op.papel!=='professor'||p.fim>=hoje; });
+    if(op.papel!=='professor'){
+      h+='<div class="gt-sec">Semanas de testes e exames <button class="btn sm" id="gp-novo">+ Nova semana de testes ou exames</button></div>'+
+        (PER.length?PER.map(function(p){ return banner(p,hoje,'<div class="gt-ac"><button class="btn sm" data-ped="'+esc(p.id)+'">Editar</button><button class="btn sm" data-pap="'+esc(p.id)+'">Apagar</button></div>'); }).join('')
+          :'<p class="gt-sub" style="margin-top:-4px">Marque aqui a semana de testes gerais ou a época de exames. Os estudantes, os encarregados e os professores vêem o aviso no Gescolar.</p>');
+      h+='<div class="gt-sec" style="margin-top:18px">Testes marcados</div>';
+    } else if(PER.length) h+=PER.map(function(p){ return banner(p,hoje); }).join('');
     h+='<div class="gt-fil">'+(turmas.length>1?'<select id="gt-tm"><option value="">Todas as turmas</option>'+turmas.map(function(t){ return '<option value="'+esc(t[0])+'"'+(t[0]===S.turma?' selected':'')+'>'+esc(t[1])+'</option>'; }).join('')+'</select>':'')+
       '<div class="gt-chips">'+[['proximos','Próximos'],['feitos','Já realizados'],['todos','Todos']].map(function(v){ return '<button class="gt-chip'+(S.ver===v[0]?' on':'')+'" data-ver="'+v[0]+'">'+v[1]+'</button>'; }).join('')+'</div></div>';
     if(!L.length) h+='<div class="gt-vazio"><b>'+(S.ver==='proximos'?'Sem testes marcados':'Sem testes')+'</b>'+(S.ver==='proximos'?'Carregue em «Marcar teste» para pôr o primeiro no calendário.':'Não há testes para mostrar.')+'</div>';
@@ -95,6 +116,11 @@ function montar(el, op){
     });
     el.innerHTML=h;
     var nb=el.querySelector('#gt-novo'); if(nb) nb.onclick=function(){ form(null); };
+    var pn=el.querySelector('#gp-novo'); if(pn) pn.onclick=function(){ formPeriodo(null); };
+    el.querySelectorAll('[data-ped]').forEach(function(b){ b.onclick=function(){ formPeriodo(acharP(b.getAttribute('data-ped'))); }; });
+    el.querySelectorAll('[data-pap]').forEach(function(b){ b.onclick=function(){ var p=acharP(b.getAttribute('data-pap'));
+      GSD.confirmar('Apagar «'+p.nome+'» ('+dm(p.inicio)+' a '+dm(p.fim)+')? O aviso deixa de aparecer. Os testes marcados ficam.',{titulo:'Apagar semana'}).then(function(ok){ if(!ok) return;
+        b.disabled=true; api('/periodo-apagar',{id:p.id}).then(function(r){ b.disabled=false; if(!r||!r.ok){ aviso((r&&r.erro)||'Não foi possível apagar.'); return; } aviso('Apagado'); carregar(); }); }); }; });
     var tm=el.querySelector('#gt-tm'); if(tm) tm.onchange=function(){ S.turma=this.value; lista(); };
     el.querySelectorAll('[data-ver]').forEach(function(b){ b.onclick=function(){ var v=b.getAttribute('data-ver'), antes=S.ver; S.ver=v; if((v==='todos')!==(antes==='todos')) carregar(); else lista(); }; });
     el.querySelectorAll('[data-ed]').forEach(function(b){ b.onclick=function(){ form(achar(b.getAttribute('data-ed'))); }; });
@@ -104,6 +130,40 @@ function montar(el, op){
         b.disabled=true; api(P+'/teste-apagar',{id:t.id}).then(function(r){ b.disabled=false; if(!r||!r.ok){ aviso((r&&r.erro)||'Não foi possível apagar.'); return; } aviso(r.coluna_tirada?'Teste apagado. A coluna vazia saiu da pauta.':'Teste apagado'); carregar(); }); }); }; });
   }
   function achar(id){ return S.d.testes.filter(function(t){ return t.id===id; })[0]; }
+  function acharP(id){ return (S.d.periodos||[]).filter(function(p){ return p.id===id; })[0]; }
+
+  /* ---------- semana de testes / exames (só Direcção) ---------- */
+  function formPeriodo(p){
+    S.vista='periodo'; S.sujo=false;
+    var f={ id:p?p.id:'', nome:p?p.nome:'Semana de testes gerais', tipo:p?p.tipo:'testes', inicio:p?p.inicio:'', fim:p?p.fim:'', turmas:p?p.turmas.slice():[], mensagem:p?p.mensagem:'', erro:'' };
+    var turmas=[], vistas={}; S.d.pares.forEach(function(x){ if(!vistas[x.turma]){ vistas[x.turma]=1; turmas.push([x.turma,x.turma_nome]); } });
+    var NOMES={testes:'Semana de testes gerais',exames:'Época de exames',outro:'Semana de avaliações'};
+    function desenhar(){
+      el.innerHTML='<div class="gt-top"><h3>'+(f.id?'Editar semana':'Nova semana de testes ou exames')+'</h3></div><div class="gt-form">'+(f.erro?'<div class="gt-err">'+esc(f.erro)+'</div>':'')+
+        '<div class="gt-f">O que é<div class="gt-chips">'+[['testes','Testes'],['exames','Exames'],['outro','Outras avaliações']].map(function(x){ return '<button type="button" class="gt-chip'+(f.tipo===x[0]?' on':'')+'" data-pt="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div></div>'+
+        '<label class="gt-f">Nome<span class="h">É o título do aviso que aparece aos estudantes e encarregados.</span><input id="pf-nome" maxlength="60" value="'+esc(f.nome)+'"></label>'+
+        '<div class="gt-3" style="grid-template-columns:1fr 1fr"><label class="gt-f">Primeiro dia<input type="date" id="pf-ini" value="'+esc(f.inicio)+'"></label><label class="gt-f">Último dia<input type="date" id="pf-fim" value="'+esc(f.fim)+'"></label></div>'+
+        '<div class="gt-f">Turmas<span class="h">Sem nenhuma escolhida, o aviso vai para todas as turmas.</span><div class="gt-chips"><button type="button" class="gt-chip'+(!f.turmas.length?' on':'')+'" data-ptm="">Todas as turmas</button>'+
+          turmas.map(function(t){ return '<button type="button" class="gt-chip'+(f.turmas.indexOf(t[0])>=0?' on':'')+'" data-ptm="'+esc(t[0])+'">'+esc(t[1])+'</button>'; }).join('')+'</div></div>'+
+        '<label class="gt-f">Mensagem <span class="h" style="display:inline">(opcional)</span><textarea id="pf-msg" maxlength="400" placeholder="Ex.: Os testes começam às 7h30. Tragam o cartão de estudante e a calculadora.">'+esc(f.mensagem)+'</textarea></label>'+
+        '<div class="gt-bts"><button type="button" class="btn" id="pf-x">Cancelar</button><button type="button" class="btn pri" id="pf-ok">'+(f.id?'Guardar alterações':'Publicar o aviso')+'</button></div></div>';
+      var q=function(x){ return el.querySelector(x); };
+      el.querySelectorAll('[data-pt]').forEach(function(b){ b.onclick=function(){ var antes=f.tipo; f.tipo=b.getAttribute('data-pt'); if(!f.nome.trim()||f.nome===NOMES[antes]) f.nome=NOMES[f.tipo]; S.sujo=true; desenhar(); }; });
+      el.querySelectorAll('[data-ptm]').forEach(function(b){ b.onclick=function(){ var t=b.getAttribute('data-ptm'); if(!t) f.turmas=[]; else { var i=f.turmas.indexOf(t); if(i>=0) f.turmas.splice(i,1); else f.turmas.push(t); } S.sujo=true; desenhar(); }; });
+      [['#pf-nome','nome'],['#pf-ini','inicio'],['#pf-fim','fim'],['#pf-msg','mensagem']].forEach(function(x){ var i=q(x[0]); i.oninput=i.onchange=function(){ f[x[1]]=this.value; S.sujo=true; }; });
+      q('#pf-x').onclick=function(){ GSD.se(S.sujo,'Sair sem guardar?').then(function(ok){ if(ok) lista(); }); };
+      q('#pf-ok').onclick=function(){
+        var err=!f.nome.trim()?'Escreva o nome.':(!f.inicio||!f.fim)?'Escolha o primeiro e o último dia.':f.fim<f.inicio?'O último dia tem de ser depois do primeiro.':'';
+        if(err){ f.erro=err; desenhar(); return; }
+        var b=this; b.disabled=true; b.textContent='A guardar…';
+        api('/periodo-guardar',{id:f.id, nome:f.nome, tipo:f.tipo, inicio:f.inicio, fim:f.fim, turmas:f.turmas, mensagem:f.mensagem}).then(function(r){
+          if(!S.vivo) return;
+          if(!r||!r.ok){ f.erro=(r&&r.erro)||'Não foi possível guardar.'; desenhar(); return; }
+          S.sujo=false; aviso(f.id?'Actualizado':'Aviso publicado. Já aparece aos estudantes e encarregados.'); carregar(); });
+      };
+    }
+    desenhar();
+  }
 
   /* ---------- marcar / editar ---------- */
   function form(t){
@@ -227,5 +287,5 @@ function montar(el, op){
   carregar();
   return { sujo:function(){ return S.sujo; }, parar:function(){ S.vivo=false; } };
 }
-window.GSTestes={ montar:montar, fmt:fmt, diaLongo:diaLongo };
+window.GSTestes={ montar:montar, fmt:fmt, diaLongo:diaLongo, banner:banner };
 })();

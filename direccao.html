@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <link rel="stylesheet" href="gescolar.css">
 <style>
+.nav .nav-bdg{margin-left:auto;font-style:normal;background:#E8A400;color:#1A1300;border-radius:99px;min-width:20px;height:20px;padding:0 6px;display:inline-grid;place-items:center;font:800 11.5px var(--f-body)}
 .lng-row{padding:6px 10px 2px;color:var(--on-navy-dim)}.lng-row .gs-lng{width:100%}
 .nav button.soon{opacity:.55;cursor:default}
 .nav button.soon:hover{background:none}
@@ -204,7 +205,7 @@ try{ var h=(location.hash||'').slice(1); if(h) S.pag=h; }catch(e){}
 
 /* ---------- casca ---------- */
 var NAV = [['Arranque'],['painel','Painel','home'],['turmas','Turmas e salas','layers'],['disciplinas','Disciplinas','book'],['professores','Professores','board'],['estudantes','Estudantes','users'],['inscricoes','Inscrições online','link'],['matriculas','Matrículas e documentos','receipt'],
-  ['Financeiro'],['propinas','Propinas e multas','wallet'],['facturas','Facturas e recibos','receipt'],['entradas','Outras entradas','wallet'],['contabilidade','Contabilidade','chart'],['saldo','Saldo e levantamentos','bank',0,1],
+  ['Financeiro'],['propinas','Propinas e multas','wallet'],['facturas','Facturas e recibos','receipt'],['entradas','Outras entradas','wallet'],['contabilidade','Contabilidade','chart'],['salarios','Pagamento dos professores','wallet',0,1],['saldo','Saldo e levantamentos','bank',0,1],
   ['Escola'],['horarios','Horários','cal'],['presencas','Presenças e faltas','check'],['assiduidade','Assiduidade dos professores','board'],['pautas','Pautas e notas','grade'],['testes','Calendário de testes','cal'],['planos','Planos de aula','plano'],['online','Aulas online','video'],['comunicados','Comunicados','mega'],['chats','Chat das turmas','chat'],
   ['Relatórios'],['relatorios','Relatórios','chart'],
   ['Conta'],['equipa','Equipa da escola','users',0,1],['assinatura','Assinatura do Gescolar','receipt',0,1],['sms','SMS e emails','mega',0,1]];
@@ -234,7 +235,7 @@ function casca(){
       : '<div class="school"><strong>'+esc(e.nome||'')+'</strong><span>'+esc((e.subdominio||'')+'.gescolar.co.mz · '+(e.ano||''))+'</span></div>')+
     '<nav class="nav">'+navLista().filter(function(n){ return S.papel==='Direccao' || (!n[4] && !(n.length===1 && n[0]==='Conta')); }).map(function(n){ if(n.length===1) return '<div class="grp">'+n[0]+'</div>';
       if(n[3]) return '<button class="soon" type="button" tabindex="-1">'+ic(n[2])+'<span>'+n[1]+'</span><span class="em-breve">em breve</span></button>';
-      return '<button type="button" class="'+(S.pag===n[0]?'on':'')+'" data-go="'+n[0]+'" title="'+n[1]+'"'+(S.pag===n[0]?' aria-current="page"':'')+'>'+ic(n[2])+'<span>'+n[1]+'</span></button>'; }).join('')+'</nav>'+
+      return '<button type="button" class="'+(S.pag===n[0]?'on':'')+'" data-go="'+n[0]+'" title="'+n[1]+'"'+(S.pag===n[0]?' aria-current="page"':'')+'>'+ic(n[2])+'<span>'+n[1]+'</span>'+(S.badge&&S.badge[n[0]]?'<em class="nav-bdg" title="Por ver">'+S.badge[n[0]]+'</em>':'')+'</button>'; }).join('')+'</nav>'+
     '</aside>'+
     '<div class="main"><header class="top"><button class="menu-btn" id="menu" aria-label="Menu">'+ic('menu','width="18" height="18"')+'</button>'+
     '<div class="top-title">'+ic('layers','width="16" height="16" style="color:var(--blue)"')+'Área da Direcção'+((S.escolas||[]).length>1?' · <b class="esc-top">'+esc(e.nome||'')+'</b>':'')+'</div>'+
@@ -250,7 +251,11 @@ function casca(){
   $$('[data-go]').forEach(function(b){ b.onclick=function(){ ir(b.getAttribute('data-go')); }; });
   navMostrar();
   pagina();
+  contarPorVer();
 }
+/* v6.23 · planos de aula submetidos à espera do visto: número ao lado de «Planos de aula» */
+function marcarBadge(k,n){ S.badge=S.badge||{}; S.badge[k]=n; var b=document.querySelector('.nav [data-go="'+k+'"]'); if(!b) return; var e=b.querySelector('.nav-bdg'); if(!n){ if(e) e.remove(); return; } if(!e){ e=document.createElement('em'); e.className='nav-bdg'; e.title='Por ver'; b.appendChild(e); } e.textContent=n; }
+function contarPorVer(){ if(S._pcT && Date.now()-S._pcT<120000) return; S._pcT=Date.now(); if(soCON()) return; api('/planos',{estado:'submetido'}).then(function(r){ if(r&&r.ok) marcarBadge('planos', r.por_ver||0); }); }
 function navPos(v){ var n=document.querySelector('#side .nav'); if(!n) return 0; if(v===undefined) return n.scrollTop; n.style.scrollBehavior='auto'; n.scrollTop=v; n.style.scrollBehavior=''; return v; }
 function navMostrar(){ var n=document.querySelector('#side .nav'), b=n&&n.querySelector('button.on'); if(!b) return; var r=b.getBoundingClientRect(), q=n.getBoundingClientRect(); if(r.top<q.top||r.bottom>q.bottom) navPos(n.scrollTop+(r.top-q.top)-(q.height-r.height)/2); }
 /* v6.17 · subscrição: aviso 5 dias antes e, depois de terminar, a escola fica só em consulta */
@@ -345,7 +350,7 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ if(window
 
 /* ---------- páginas ---------- */
 function pagina(){
-  var f = { painel:pPainel, turmas:pTurmas, disciplinas:pDisciplinas, professores:pProfessores, estudantes:pEstudantes, propinas:pPropinas, facturas:pFacturas, horarios:pHorarios, presencas:pPresencas, pautas:pPautas, comunicados:pComunicados, assinatura:pAssinatura, sms:pSMS, matriculas:pMatriculas, relatorios:pRelatorios, equipa:pEquipa, cursos:pCursos, instruendos:pInstruendos, teoricas:pTeoricas, codigo:pCodigo, aulas:pAulas, viaturas:pViaturas, exames:pExames, inscricoes:pInscricoes, saldo:pSaldo, entradas:pEntradas, contabilidade:pContabilidade, assiduidade:pAssiduidade, chats:pChats, planos:pPlanosD, online:pOnlineD, testes:pTestesD }[S.pag] || pPainel;
+  var f = { painel:pPainel, turmas:pTurmas, disciplinas:pDisciplinas, professores:pProfessores, estudantes:pEstudantes, propinas:pPropinas, facturas:pFacturas, horarios:pHorarios, presencas:pPresencas, pautas:pPautas, comunicados:pComunicados, assinatura:pAssinatura, sms:pSMS, matriculas:pMatriculas, relatorios:pRelatorios, equipa:pEquipa, cursos:pCursos, instruendos:pInstruendos, teoricas:pTeoricas, codigo:pCodigo, aulas:pAulas, viaturas:pViaturas, exames:pExames, inscricoes:pInscricoes, saldo:pSaldo, entradas:pEntradas, contabilidade:pContabilidade, assiduidade:pAssiduidade, chats:pChats, planos:pPlanosD, online:pOnlineD, testes:pTestesD, salarios:pSalarios }[S.pag] || pPainel;
   if(S.pag!=='testes' && S.gt){ S.gt.parar(); S.gt=null; }
   f();
 }
@@ -1084,18 +1089,22 @@ function pAssiduidade(){
       '<div class="grid g4">'+[['Presentes',T.presentes,'var(--ok)'],['Faltaram',T.faltaram,T.faltaram?'var(--bad)':''],['Justificadas e atrasos',T.justificadas+T.atrasos,''],['Por marcar',T.por_marcar,T.por_marcar?'var(--warn)':'']].map(function(k){ return '<div class="card kpi"><div class="l">'+k[0]+'</div><div class="v" style="font-size:22px'+(k[2]?';color:'+k[2]:'')+'">'+k[1]+'</div></div>'; }).join('')+'</div>'+
       (L.length? '<section class="card"><div class="tbl-wrap"><table><thead><tr><th>Professor</th><th class="as-col">'+(EHOJE?'Hoje':data(d.data))+'</th><th>Este mês</th></tr></thead><tbody>'+
         L.map(function(p){ var m=p.mes, com=p.estado && p.estado!=='presente';
-          return '<tr data-pr="'+p.id+'"><td><div class="person">'+av(p.nome)+'<div><b>'+esc(p.nome)+'</b><small class="mono">'+esc(p.telefone||'')+'</small></div></div></td>'+
+          var atr=p.estado==='atraso', tolD=d.tolerancia||0, desc=p.atraso_min!=null?Math.max(0,p.atraso_min-tolD):null;
+          return '<tr data-pr="'+p.id+'"><td><div class="person">'+av(p.nome)+'<div><b>'+esc(p.nome)+'</b><small class="mono">'+esc(p.telefone||'')+'</small>'+(p.inicio?'<small style="display:block">1ª aula às '+esc(p.inicio)+'</small>':'<small class="muted" style="display:block">Sem aulas neste dia</small>')+'</div></div></td>'+
             '<td><div class="seg-b">'+BT.map(function(b){ return '<button type="button" class="'+(p.estado===b[0]?'on '+b[2]:'')+'" data-as="'+b[0]+'">'+b[1]+'</button>'; }).join('')+'</div>'+
+            (atr?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><label class="small" style="font-weight:700">Chegou às <input class="inp as-cheg" type="time" value="'+esc(p.chegada||'')+'" style="width:auto;height:36px;margin-left:4px"></label>'+
+              (p.chegada&&p.inicio?'<span class="pill '+(desc?'bad':'ok')+'">'+p.atraso_min+' min de atraso'+(desc?' · desconta '+desc+' min':' · dentro da tolerância')+'</span>':(!p.chegada?'<span class="small" style="color:var(--warn)">Escreva a hora para calcular o desconto</span>':''))+'</div>':'')+
             '<input class="inp as-nota" maxlength="200" placeholder="Motivo ou observação (opcional)" value="'+esc(p.nota||'')+'" style="margin-top:8px;width:100%;'+(com?'':'display:none')+'"></td>'+
             '<td class="small">'+(m.faltou||m.justificada||m.atraso? (m.faltou?'<b style="color:var(--bad)">'+m.faltou+' falta'+(m.faltou>1?'s':'')+'</b>':'')+(m.justificada?(m.faltou?' · ':'')+m.justificada+' justif.':'')+(m.atraso?((m.faltou||m.justificada)?' · ':'')+m.atraso+' atraso'+(m.atraso>1?'s':''):'') : '<span class="muted">Sem faltas</span>')+'</td></tr>'; }).join('')+
-        '</tbody></table></div></section><p class="small muted">Clique no estado de cada professor; fica gravado na hora. Clicar outra vez no mesmo botão limpa a marcação.</p>'
+        '</tbody></table></div></section><p class="small muted">Clique no estado de cada professor; fica gravado na hora. Clicar outra vez no mesmo botão limpa a marcação. Nos atrasos, escreva a hora de chegada: o que passar da tolerância ('+(d.tolerancia||0)+' min) é descontado no pagamento.</p>'
         : vazio('board','Ainda não há professores','Registe os professores em "Professores" para marcar a assiduidade.'));
     $('#as-dt').onchange=function(){ if(this.value){ S.assData=this.value; pAssiduidade(); } };
     $('#as-ant').onclick=function(){ S.assData=dia(-1); pAssiduidade(); };
     $('#as-seg').onclick=function(){ S.assData=dia(1); pAssiduidade(); };
     var bt=$('#as-todos'); if(bt) bt.onclick=function(){ aGravar(bt,true); api('/professor-assiduidade-guardar',{data:d.data, marcas:L.filter(function(p){ return !p.estado; }).map(function(p){ return {professor:p.id, estado:'presente'}; })}).then(function(r){ if(!r.ok){ aGravar(bt,false); toast(r.erro||'Não foi possível gravar'); return; } toast(r.gravadas+' professores marcados como presentes'); pAssiduidade(); }); };
     $$('tr[data-pr]').forEach(function(tr){ var id=tr.getAttribute('data-pr'), p=L.filter(function(x){ return x.id===id; })[0], nota=$('.as-nota',tr);
-      function gravar(est, calado){ return api('/professor-assiduidade-guardar',{data:d.data, professor:id, estado:est, nota:est&&est!=='presente'?nota.value:''}).then(function(r){ if(!r.ok){ toast(r.erro||'Não foi possível gravar'); return; } if(!calado) pAssiduidade(); }); }
+      var cheg=$('.as-cheg',tr); if(cheg) cheg.onchange=function(){ if(this.value) gravar('atraso').then(function(){ toast('Hora de chegada guardada'); }); };
+      function gravar(est, calado){ return api('/professor-assiduidade-guardar',{data:d.data, professor:id, estado:est, nota:est&&est!=='presente'?nota.value:'', chegada:est==='atraso'&&cheg?cheg.value:''}).then(function(r){ if(!r.ok){ toast(r.erro||'Não foi possível gravar'); return; } if(!calado) pAssiduidade(); }); }
       $$('[data-as]',tr).forEach(function(b){ b.onclick=function(){ var est=b.getAttribute('data-as'); if(p.estado===est) est=''; $$('[data-as]',tr).forEach(function(k){ k.disabled=true; }); gravar(est); }; });
       nota.onchange=function(){ if(p.estado && p.estado!=='presente') gravar(p.estado,true).then(function(){ toast('Observação guardada'); }); };
     });
@@ -2050,7 +2059,7 @@ function pPlanosD(){
   api('/planos',{estado:S.plF}).then(function(r){
     if(S.pag!=='planos') return;
     if(!r.ok){ $('#page').innerHTML=erroCaixa(r.erro); return; }
-    S.plD=r; var L=r.planos, F=[['submetido','Por ver'],['aprovado','Com visto'],['devolvido','Devolvidos'],['','Todos']];
+    S.plD=r; marcarBadge('planos', r.por_ver||0); var L=r.planos, F=[['submetido','Por ver'],['aprovado','Com visto'],['devolvido','Devolvidos'],['','Todos']];
     $('#page').innerHTML=ph('Escola','Planos de aula', r.por_ver? r.por_ver+' plano(s) à espera do visto.' : 'Os professores fazem os planos no Gescolar e submetem-nos aqui para o visto.')+
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">'+F.map(function(f){ return '<button class="btn sm'+(S.plF===f[0]?' pri':'')+'" data-plf="'+f[0]+'">'+f[1]+(f[0]==='submetido'&&r.por_ver?' ('+r.por_ver+')':'')+'</button>'; }).join('')+'</div>'+
       (L.length?'<section class="card"><div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Professor</th><th>Turma e disciplina</th><th>Tema</th><th>Estado</th><th></th></tr></thead><tbody>'+
@@ -2084,6 +2093,58 @@ function pOnlineD(){
   $('#page').innerHTML='<div id="ga" style="max-width:1100px"></div>';
   if(S.ga) S.ga.parar();
   S.ga=GSAulas.montar($('#ga'),{api:api, papel:'direccao', aviso:toast});
+}
+/* ---------- pagamento dos professores por hora (v6.23) ---------- */
+function hMin(m){ m=Math.round(m||0); var h=Math.floor(m/60), r=m%60; return h+'h'+(r?String(r).padStart(2,'0'):''); }
+function pSalarios(){
+  aCarregar();
+  api('/salarios', S.salMes?{mes:S.salMes}:{}).then(function(d){
+    if(S.pag!=='salarios') return;
+    if(!d.ok){ $('#page').innerHTML=erroCaixa(d.erro); return; }
+    S.salMes=d.mes; S.salD=d; var C=d.config, L=d.professores, T=d.totais, atual=d.mes===d.hoje.slice(0,7);
+    var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], nomeMes=MESES[+d.mes.slice(5,7)-1]+' de '+d.mes.slice(0,4);
+    $('#page').innerHTML=ph('Financeiro','Pagamento dos professores','Horas das aulas do horário × valor por hora. Faltas e atrasos (acima da tolerância) são descontados.'+(atual?' Mês em curso: contas até hoje, '+data(d.ate)+'.':''),
+      '<input class="inp" type="month" id="sl-mes" value="'+d.mes+'" max="'+d.hoje.slice(0,7)+'" style="width:auto"><button class="btn" id="sl-csv">'+ic('download')+'Excel (CSV)</button><button class="btn" id="sl-imp">Imprimir</button>')+
+      '<div class="grid g4">'+[['A pagar em '+nomeMes,mt(T.valor),''],['Horas a pagar',hMin(T.min_pagar),''],['Professores',L.length,''],['Sem valor por hora',T.sem_valor,T.sem_valor?'var(--warn)':'']].map(function(k){ return '<div class="card kpi"><div class="l">'+k[0]+'</div><div class="v"'+(k[2]?' style="color:'+k[2]+'"':'')+'>'+esc(String(k[1]))+'</div></div>'; }).join('')+'</div>'+
+      '<section class="card card-b" style="margin:14px 0"><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end">'+
+        '<label class="field" style="max-width:220px">Tolerância de atraso (minutos)<input class="inp" id="sl-tol" type="number" min="0" max="120" value="'+C.tolerancia+'"></label>'+
+        '<div class="field"><span>Falta justificada</span><div class="seg-b" style="margin-top:6px"><button type="button" class="'+(C.justificada_paga?'on ok':'')+'" data-jp="1">Paga</button><button type="button" class="'+(!C.justificada_paga?'on bad':'')+'" data-jp="0">Desconta</button></div></div>'+
+        '<div class="field" style="flex:1;min-width:260px"><span>Dias sem aulas (feriados, pausas) · não contam</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">'+
+          C.sem_aulas.filter(function(x){ return x.slice(0,7)===d.mes; }).map(function(x){ return '<span class="pill info">'+data(x)+' <button type="button" data-sa-x="'+x+'" style="border:0;background:none;cursor:pointer;color:inherit;font-weight:800" title="Tirar">×</button></span>'; }).join('')+
+          '<input class="inp" type="date" id="sl-sa" min="'+d.mes+'-01" max="'+d.mes+'-31" style="width:auto;height:36px"><button class="btn sm" id="sl-sa-ok">Acrescentar</button></div></div>'+
+      '</div></section>'+
+      (L.length?'<section class="card"><div class="tbl-wrap"><table><thead><tr><th>Professor</th><th class="r">Valor por hora</th><th class="r">Aulas no horário</th><th class="r">Faltas</th><th class="r">Atrasos</th><th class="r">Horas a pagar</th><th class="r">A pagar</th><th></th></tr></thead><tbody>'+
+        L.map(function(p,i){ var fj=p.min_falta+p.min_justificada;
+          return '<tr><td><b>'+esc(p.nome)+'</b><div class="small muted">'+(p.semanal?hMin(p.semanal)+' por semana':'Sem aulas no horário')+'</div></td>'+
+            '<td class="r"><input class="inp num sl-vh" data-vh="'+esc(p.id)+'" inputmode="decimal" value="'+(p.valor_hora?String(p.valor_hora).replace('.',','):'')+'" placeholder="0" style="width:96px;text-align:right;height:36px"> <span class="small muted">MT</span></td>'+
+            '<td class="r num">'+hMin(p.min_previstos)+(atual&&p.min_mes>p.min_previstos?'<div class="small muted">de '+hMin(p.min_mes)+' no mês</div>':'')+'</td>'+
+            '<td class="r num"'+(fj?' style="color:var(--bad)"':'')+'>'+(fj?'−'+hMin(fj):'—')+'</td>'+
+            '<td class="r num"'+(p.min_atraso?' style="color:var(--bad)"':'')+'>'+(p.min_atraso?'−'+p.min_atraso+' min':'—')+'</td>'+
+            '<td class="r num"><b>'+hMin(p.min_pagar)+'</b></td><td class="r num"><b>'+(p.valor_hora?mt(p.valor):'<span class="muted">—</span>')+'</b></td>'+
+            '<td class="r">'+(p.dias.length?'<button class="btn sm" data-sl-det="'+i+'">Ver descontos</button>':'')+'</td></tr>'; }).join('')+
+        '</tbody></table></div></section><p class="small muted">As horas vêm das aulas de cada professor no horário das turmas (Escola → Horários). Dias sem marcação na assiduidade contam como dados. Faltas e atrasos marcam-se em Escola → Assiduidade dos professores.</p>'
+       : vazio('board','Ainda não há professores','Registe os professores e marque as aulas no horário das turmas.'));
+    $('#sl-mes').onchange=function(){ if(this.value){ S.salMes=this.value; pSalarios(); } };
+    function cfg(n){ var c={tolerancia:C.tolerancia, justificada_paga:C.justificada_paga, sem_aulas:C.sem_aulas.slice()}; Object.assign(c,n); return api('/salarios-config',c).then(function(r){ if(!r.ok){ toast(r.erro||'Não foi possível guardar'); return; } toast('Regras guardadas'); pSalarios(); }); }
+    $('#sl-tol').onchange=function(){ cfg({tolerancia:+this.value}); };
+    $$('[data-jp]').forEach(function(b){ b.onclick=function(){ cfg({justificada_paga:b.getAttribute('data-jp')==='1'}); }; });
+    $('#sl-sa-ok').onclick=function(){ var v=$('#sl-sa').value; if(!v){ toast('Escolha o dia'); return; } cfg({sem_aulas:C.sem_aulas.concat([v])}); };
+    $$('[data-sa-x]').forEach(function(b){ b.onclick=function(){ var x=b.getAttribute('data-sa-x'); cfg({sem_aulas:C.sem_aulas.filter(function(k){ return k!==x; })}); }; });
+    $$('.sl-vh').forEach(function(inp){ inp.onchange=function(){ var id=inp.getAttribute('data-vh'); api('/salario-valor',{professor:id, valor_hora:inp.value}).then(function(r){ if(!r.ok){ toast(r.erro||'Não foi possível guardar'); return; } toast('Valor por hora guardado'); pSalarios(); }); }; });
+    $$('[data-sl-det]').forEach(function(b){ b.onclick=function(){ var p=L[+b.getAttribute('data-sl-det')], EST={faltou:'Faltou',justificada:'Falta justificada',atraso:'Atraso'};
+      modal('<div class="modal-h"><h3>'+esc(p.nome)+' · '+esc(nomeMes)+'</h3><button class="btn sm" data-fechar>Fechar</button></div><div class="modal-b"><div class="tbl-wrap"><table><thead><tr><th>Dia</th><th>O que foi</th><th class="r">Desconto</th></tr></thead><tbody>'+
+        p.dias.map(function(x){ return '<tr><td class="num">'+data(x.data)+'</td><td>'+esc(EST[x.estado]||x.estado)+(x.estado==='atraso'?(x.chegada?' · chegou às '+esc(x.chegada)+' (1ª aula às '+esc(x.inicio)+', '+x.atraso+' min)':' · <span style="color:var(--warn)">sem hora de chegada</span>'):'')+(x.estado==='justificada'&&!x.min?' · paga':'')+'</td><td class="r num">'+(x.min?'−'+hMin(x.min):'—')+'</td></tr>'; }).join('')+
+        '</tbody></table></div><p class="small muted" style="margin:0">Tolerância de '+C.tolerancia+' min: só o tempo de atraso acima dela é descontado.</p></div>'); }; });
+    function linhas(){ return [['Professor','Valor por hora (MT)','Minutos no horário','Minutos de falta','Minutos de atraso descontados','Horas a pagar','A pagar (MT)']].concat(L.map(function(p){ return [p.nome, p.valor_hora, p.min_previstos, p.min_falta+p.min_justificada, p.min_atraso, (p.min_pagar/60).toFixed(2).replace('.',','), String(p.valor).replace('.',',')]; })); }
+    $('#sl-csv').onclick=function(){ var csv='\ufeff'+linhas().map(function(r){ return r.map(function(c){ c=String(c==null?'':c); return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c; }).join(';'); }).join('\r\n');
+      var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='pagamento-professores-'+d.mes+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500); };
+    $('#sl-imp').onclick=function(){ var w=window.open('','_blank'); if(!w){ toast('O navegador bloqueou a janela. Permita janelas para este site.'); return; }
+      var R=linhas(); w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Pagamento dos professores · '+esc(nomeMes)+'</title><style>@page{size:A4;margin:14mm}body{font:12px Arial,sans-serif;color:#111}h1{font-size:17px;margin:0}p{margin:4px 0 14px;color:#555}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:6px 7px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#f1f3f7;font-size:11px}tfoot td{font-weight:700}</style></head><body>'+
+        '<h1>'+esc(d.escola)+' · Pagamento dos professores</h1><p>'+esc(nomeMes)+(atual?' · até '+data(d.ate):'')+' · tolerância de atraso: '+C.tolerancia+' min · falta justificada: '+(C.justificada_paga?'paga':'desconta')+'</p>'+
+        '<table><thead><tr><th>Professor</th><th>Valor/hora</th><th>Aulas no horário</th><th>Faltas</th><th>Atrasos</th><th>Horas a pagar</th><th>A pagar</th></tr></thead><tbody>'+
+        L.map(function(p){ return '<tr><td>'+esc(p.nome)+'</td><td>'+(p.valor_hora?mt(p.valor_hora):'—')+'</td><td>'+hMin(p.min_previstos)+'</td><td>'+hMin(p.min_falta+p.min_justificada)+'</td><td>'+p.min_atraso+' min</td><td>'+hMin(p.min_pagar)+'</td><td>'+mt(p.valor)+'</td></tr>'; }).join('')+
+        '</tbody><tfoot><tr><td colspan="5">Total</td><td>'+hMin(T.min_pagar)+'</td><td>'+mt(T.valor)+'</td></tr></tfoot></table><script>setTimeout(function(){ window.print(); },300);<\/script></body></html>'); w.document.close(); };
+  });
 }
 /* ---------- calendário de testes (v6.21) ---------- */
 function pTestesD(){

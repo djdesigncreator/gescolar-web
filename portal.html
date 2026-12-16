@@ -96,6 +96,12 @@ label.pt-it{cursor:pointer}
 .dias button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;font:700 14px var(--f-body);color:var(--muted);cursor:pointer}
 .dias button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .dias button.hoje:not(.on){border-color:var(--blue);color:var(--blue)}
+.dias button{position:relative}.dias .pt-dot{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#C0392B}
+.pt-teste-caixa{background:#FDE8E6;border:1px solid #F2B8B1;color:#5C1610;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13.5px}.pt-teste-caixa b{display:block;font:800 14px var(--f-display);margin-bottom:2px}.pt-teste-caixa span{display:block;margin-top:3px}
+.gt-per{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;margin-bottom:8px;background:#EAF2FF;border:1px solid #BFD5FA;color:#0B2A4A}
+.gt-per.agora{background:#FFF4D6;border-color:#F0D58A;color:#4A3A00}.gt-per.ex{background:#F3EEFF;border-color:#D6C8FA;color:#2E1A66}.gt-per.ex.agora{background:#FDE8E6;border-color:#F2B8B1;color:#5C1610}
+.gt-per .ic{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.7);display:grid;place-items:center;flex:none;font:800 13px var(--f-display)}
+.gt-per .tx{flex:1;min-width:0}.gt-per b{display:block;font:800 15px var(--f-display)}.gt-per small{display:block;font-size:13px;margin-top:2px;opacity:.85}.gt-per .msg{font-size:13.5px;margin-top:6px;white-space:pre-wrap}
 .aula{display:flex;gap:12px;align-items:stretch;padding:12px 14px;border-bottom:1px solid var(--line)}
 .aula:last-child{border-bottom:0}
 .aula .hr{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);width:52px;flex:none;line-height:1.35}
@@ -258,7 +264,7 @@ function pInicio(){
     '</div>'+
     '<div class="pt-g2"><div class="mini"><div class="l">Por pagar</div><div class="v num">'+mt(e.em_aberto)+'</div><div class="d">'+abertas.length+' '+TP+'</div></div>'+
       '<div class="mini"><div class="l">Último pagamento</div><div class="v num">'+(ult?mt(ult.valor):'—')+'</div><div class="d">'+(ult?data(ult.data)+' · '+esc((METODO[ult.metodo]||[ult.metodo])[0]):'Ainda sem pagamentos')+'</div></div></div>'+
-    (e.conducao?blocoConducao(e):e.escolinha?blocoEscolinha(e):blocoTestes(e)+blocoFaltas(e))+
+    (e.conducao?blocoConducao(e):e.escolinha?blocoEscolinha(e):avisosPeriodos(e)+blocoTestes(e)+blocoFaltas(e))+
     '<div class="sec-t">Comunicados da escola</div>'+(e.comunicados&&e.comunicados.length ? '<div class="lista">'+e.comunicados.slice(0,S.todosCom?30:3).map(function(c){ var longo=c.texto.length>180; return '<div class="com-it"><b>'+esc(c.titulo)+'</b><small>'+data(c.data)+(c.turma?' · Turma '+esc(e.turma):' · Toda a escola')+'</small><p'+(longo?' class="corta"':'')+'>'+esc(c.texto)+'</p>'+(longo?'<button type="button" data-ler>Ler tudo</button>':'')+'</div>'; }).join('')+'</div>'+(e.comunicados.length>3&&!S.todosCom?'<div style="text-align:center;margin-top:10px"><button class="btn sm" id="todos-com">Ver todos ('+e.comunicados.length+')</button></div>':'') : vazio('mega','Sem comunicados','Quando a escola publicar avisos, aparecem aqui.'))+
     '<div class="sec-t">Contactos da escola</div><div class="lista"><div class="pt-it"><div class="tx"><b>'+esc(d.escola.nome)+'</b><small>'+esc([d.escola.telefone,d.escola.email].filter(Boolean).join(' · ')||'—')+'</small></div>'+(d.escola.telefone?'<a class="btn sm" href="tel:'+esc(String(d.escola.telefone).replace(/[^\d+]/g,''))+'">Ligar</a>':'')+'</div></div>';
   $$('[data-ler]').forEach(function(x){ x.onclick=function(){ x.previousElementSibling.classList.remove('corta'); x.remove(); }; });
@@ -281,6 +287,16 @@ function testeHtml(t, comNota){
     (t.conteudos?'<small style="display:block;color:var(--ink);margin-top:4px;white-space:pre-wrap">'+esc(t.conteudos)+'</small>':'')+
     (t.remarcado&&t.data_anterior?'<span class="pill warn" style="margin-top:6px">Remarcado · era '+esc(t.data_anterior.slice(8,10)+'/'+t.data_anterior.slice(5,7))+'</span>':'')+'</div>'+nota+'</div>';
 }
+function dmT(d){ return d.slice(8,10)+'/'+d.slice(5,7); }
+/* v6.22 · aviso de semana de testes ou de exames (marcada pela Direcção) */
+function bannerPeriodo(p){
+  var hoje=S.d.hoje, agora=p.inicio<=hoje&&p.fim>=hoje, falta=Math.round((new Date(p.inicio+'T12:00:00Z')-new Date(hoje+'T12:00:00Z'))/864e5);
+  var quando=agora?(p.fim===hoje?'Termina hoje':'A decorrer até '+dmT(p.fim)):falta===1?'Começa amanhã':'Começa daqui a '+falta+' dias';
+  return '<div class="gt-per'+(p.tipo==='exames'?' ex':'')+(agora?' agora':'')+'"><div class="ic">'+(p.tipo==='exames'?'EX':'T')+'</div><div class="tx"><b>'+esc(p.nome)+'</b><small>'+esc(p.tipo_nome)+' de '+dmT(p.inicio)+' a '+dmT(p.fim)+' · '+esc(quando)+'</small>'+(p.mensagem?'<div class="msg">'+esc(p.mensagem)+'</div>':'')+'</div></div>';
+}
+function avisosPeriodos(e){ var L=(e&&e.periodos)||[]; return L.length?'<div style="margin:14px 0 4px">'+L.map(bannerPeriodo).join('')+'</div>':''; }
+// data do dia «d» (1 = segunda) na semana actual; ao domingo, a semana que começa amanhã
+function dataDaSemana(d){ var n=new Date(), x=new Date(n.getFullYear(), n.getMonth(), n.getDate()+(d-n.getDay())); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
 function blocoTestes(e){
   var hoje=S.d.hoje, lim=new Date(new Date(hoje+'T12:00:00Z').getTime()+14*864e5).toISOString().slice(0,10);
   var L=(e.testes||[]).filter(function(t){ return t.data>=hoje && t.data<=lim; }).slice(0,4);
@@ -292,7 +308,7 @@ function pTestesP(){
   var e=educando(); if(!e){ $('#pg').innerHTML=vazio('teste','Sem educando',''); return; }
   var hoje=S.d.hoje, T=e.testes||[], prox=T.filter(function(t){ return t.data>=hoje; }), feitos=T.filter(function(t){ return t.data<hoje; }).reverse();
   function grupo(L, comNota){ var h='', ult=''; L.forEach(function(t){ if(t.data!==ult){ if(ult) h+='</div>'; ult=t.data; h+='<div class="small muted" style="font-weight:700;margin:14px 2px 6px">'+esc(t.data===hoje?'Hoje · '+diaT(t.data):diaT(t.data))+'</div><div class="lista">'; } h+=testeHtml(t, comNota); }); return h+(ult?'</div>':''); }
-  $('#pg').innerHTML='<div class="sec-t" style="margin-top:4px">Testes marcados'+(e.turma?' · Turma '+esc(e.turma):'')+'</div>'+
+  $('#pg').innerHTML=avisosPeriodos(e)+'<div class="sec-t" style="margin-top:4px">Testes marcados'+(e.turma?' · Turma '+esc(e.turma):'')+'</div>'+
     (prox.length? grupo(prox,false) : vazio('teste','Sem testes marcados','Quando os professores marcarem testes'+(e.turma?' para a turma '+e.turma:'')+', aparecem aqui com a data, a hora e a matéria.'))+
     (feitos.length? '<div class="sec-t">Já realizados <span class="small muted" style="font:500 13px var(--f-body)">últimos 30 dias</span></div>'+grupo(feitos,true)+'<p class="small muted" style="margin:10px 2px 0">A nota de cada teste aparece quando a escola publicar a pauta do período.</p>' : '');
 }
@@ -780,14 +796,17 @@ function pHorario(){
   var hoje=new Date().getDay(); if(hoje===0) hoje=1;
   if(!S.dia || h.dias.indexOf(S.dia)<0) S.dia = h.dias.indexOf(hoje)>=0 ? hoje : h.dias[0];
   var agoraM=new Date().getHours()*60+new Date().getMinutes(), hm=function(x){ var p=x.split(':'); return (+p[0])*60+(+p[1]); };
+  var T=(e.testes||[]), dS=dataDaSemana(S.dia), doDia=T.filter(function(x){ return x.data===dS; });
   var linhas=h.tempos.map(function(t,ti){ var a=h.aulas[S.dia+'-'+ti]; var agora=(S.dia===new Date().getDay() && agoraM>=hm(t.i) && agoraM<hm(t.f));
-    return a ? '<div class="aula'+(agora?' agora':'')+'"><div class="hr">'+t.i+'<br>'+t.f+'</div><div class="barra" style="background:'+esc(a.cor||'#0A64DC')+'"></div><div class="tx"><b>'+esc(a.disciplina)+(agora?' <span class="pill info">Agora</span>':'')+'</b><small>'+esc([a.professor,a.sala].filter(Boolean).join(' · ')||'—')+'</small></div></div>'
+    var tt=a&&doDia.filter(function(x){ return x.disciplina===a.disciplina && x.inicio<t.f && (x.fim||x.inicio)>=t.i; })[0];
+    return a ? '<div class="aula'+(agora?' agora':'')+'"><div class="hr">'+t.i+'<br>'+t.f+'</div><div class="barra" style="background:'+esc(a.cor||'#0A64DC')+'"></div><div class="tx"><b>'+esc(a.disciplina)+(agora?' <span class="pill info">Agora</span>':'')+(tt?' <span class="pill bad">'+esc(tt.tipo)+'</span>':'')+'</b><small>'+esc([a.professor,a.sala].filter(Boolean).join(' · ')||'—')+'</small></div></div>'
              : '<div class="aula livre"><div class="hr">'+t.i+'<br>'+t.f+'</div><div class="barra" style="background:var(--line)"></div><div class="tx"><b>Sem aula</b></div></div>'; });
   // tira os tempos livres do fim do dia
   var ult=-1; h.tempos.forEach(function(t,ti){ if(h.aulas[S.dia+'-'+ti]) ult=ti; });
   linhas = ult<0 ? [] : linhas.slice(0, ult+1);
   $('#pg').innerHTML='<div class="sec-t" style="margin-top:4px">Horário · Turma '+esc(e.turma)+'</div>'+
-    '<div class="dias">'+h.dias.map(function(d){ return '<button class="'+(d===S.dia?'on ':'')+(d===new Date().getDay()?'hoje':'')+'" data-dia="'+d+'">'+DIAS_C[d]+'</button>'; }).join('')+'</div>'+
+    '<div class="dias">'+h.dias.map(function(d){ var tem=T.some(function(x){ return x.data===dataDaSemana(d); }); return '<button class="'+(d===S.dia?'on ':'')+(d===new Date().getDay()?'hoje':'')+'" data-dia="'+d+'"'+(tem?' title="Há testes neste dia"':'')+'>'+DIAS_C[d]+(tem?'<i class="pt-dot"></i>':'')+'</button>'; }).join('')+'</div>'+
+    (doDia.length?'<div class="pt-teste-caixa"><b>Testes '+(dS===S.d.hoje?'hoje':'neste dia')+' · '+dmT(dS)+'</b>'+doDia.map(function(x){ return '<span>'+esc(x.inicio)+(x.fim?'–'+esc(x.fim):'')+' · '+esc(x.disciplina)+' · '+esc(x.tipo)+(x.titulo?' ('+esc(x.titulo)+')':'')+'</span>'; }).join('')+'</div>':'')+
     (linhas.length? '<div class="lista">'+linhas.join('')+'</div>' : vazio('cal','Sem aulas','Não há aulas marcadas para '+DIAS_L[S.dia].toLowerCase()+'.'));
   $$('[data-dia]').forEach(function(b){ b.onclick=function(){ S.dia=+b.getAttribute('data-dia'); pHorario(); }; });
 }
