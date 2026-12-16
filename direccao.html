@@ -11,6 +11,7 @@
 <title>Direcção · Gescolar</title>
 <link rel="icon" href="logo.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="instalar.js" defer></script>
 <link rel="apple-touch-icon" href="icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
@@ -127,6 +128,7 @@ textarea.inp{height:auto;min-height:130px;padding:10px;line-height:1.45;resize:v
 <script src="chat.js" charset="utf-8"></script>
 <script src="planos.js" charset="utf-8"></script>
 <script src="aulas.js" charset="utf-8"></script>
+<script src="testes.js" charset="utf-8"></script>
 <script>
 (function(){
 'use strict';
@@ -203,12 +205,12 @@ try{ var h=(location.hash||'').slice(1); if(h) S.pag=h; }catch(e){}
 /* ---------- casca ---------- */
 var NAV = [['Arranque'],['painel','Painel','home'],['turmas','Turmas e salas','layers'],['disciplinas','Disciplinas','book'],['professores','Professores','board'],['estudantes','Estudantes','users'],['inscricoes','Inscrições online','link'],['matriculas','Matrículas e documentos','receipt'],
   ['Financeiro'],['propinas','Propinas e multas','wallet'],['facturas','Facturas e recibos','receipt'],['entradas','Outras entradas','wallet'],['contabilidade','Contabilidade','chart'],['saldo','Saldo e levantamentos','bank',0,1],
-  ['Escola'],['horarios','Horários','cal'],['presencas','Presenças e faltas','check'],['assiduidade','Assiduidade dos professores','board'],['pautas','Pautas e notas','grade'],['planos','Planos de aula','plano'],['online','Aulas online','video'],['comunicados','Comunicados','mega'],['chats','Chat das turmas','chat'],
+  ['Escola'],['horarios','Horários','cal'],['presencas','Presenças e faltas','check'],['assiduidade','Assiduidade dos professores','board'],['pautas','Pautas e notas','grade'],['testes','Calendário de testes','cal'],['planos','Planos de aula','plano'],['online','Aulas online','video'],['comunicados','Comunicados','mega'],['chats','Chat das turmas','chat'],
   ['Relatórios'],['relatorios','Relatórios','chart'],
   ['Conta'],['equipa','Equipa da escola','users',0,1],['assinatura','Assinatura do Gescolar','receipt',0,1],['sms','SMS e emails','mega',0,1]];
 function temCON(){ return ((S.escola&&S.escola.niveis)||[]).indexOf('CON')>=0; }
 function soCON(){ var n=(S.escola&&S.escola.niveis)||[]; return n.length>0 && n.every(function(x){ return x==='CON'; }); }
-var SO_ESCOLA={turmas:1,disciplinas:1,estudantes:1,horarios:1,presencas:1,pautas:1,chats:1,planos:1,online:1};
+var SO_ESCOLA={turmas:1,disciplinas:1,estudantes:1,horarios:1,presencas:1,pautas:1,testes:1,chats:1,planos:1,online:1};
 function navLista(){
   var L=[];
   NAV.forEach(function(n){
@@ -343,7 +345,8 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ if(window
 
 /* ---------- páginas ---------- */
 function pagina(){
-  var f = { painel:pPainel, turmas:pTurmas, disciplinas:pDisciplinas, professores:pProfessores, estudantes:pEstudantes, propinas:pPropinas, facturas:pFacturas, horarios:pHorarios, presencas:pPresencas, pautas:pPautas, comunicados:pComunicados, assinatura:pAssinatura, sms:pSMS, matriculas:pMatriculas, relatorios:pRelatorios, equipa:pEquipa, cursos:pCursos, instruendos:pInstruendos, teoricas:pTeoricas, codigo:pCodigo, aulas:pAulas, viaturas:pViaturas, exames:pExames, inscricoes:pInscricoes, saldo:pSaldo, entradas:pEntradas, contabilidade:pContabilidade, assiduidade:pAssiduidade, chats:pChats, planos:pPlanosD, online:pOnlineD }[S.pag] || pPainel;
+  var f = { painel:pPainel, turmas:pTurmas, disciplinas:pDisciplinas, professores:pProfessores, estudantes:pEstudantes, propinas:pPropinas, facturas:pFacturas, horarios:pHorarios, presencas:pPresencas, pautas:pPautas, comunicados:pComunicados, assinatura:pAssinatura, sms:pSMS, matriculas:pMatriculas, relatorios:pRelatorios, equipa:pEquipa, cursos:pCursos, instruendos:pInstruendos, teoricas:pTeoricas, codigo:pCodigo, aulas:pAulas, viaturas:pViaturas, exames:pExames, inscricoes:pInscricoes, saldo:pSaldo, entradas:pEntradas, contabilidade:pContabilidade, assiduidade:pAssiduidade, chats:pChats, planos:pPlanosD, online:pOnlineD, testes:pTestesD }[S.pag] || pPainel;
+  if(S.pag!=='testes' && S.gt){ S.gt.parar(); S.gt=null; }
   f();
 }
 
@@ -1245,11 +1248,11 @@ function pFacturas(){
     var E=S.dadosEscola||{};
     var L=d.pagamentos, tot=L.reduce(function(s,p){ return s+(p.valor||0); },0);
     var aviso = (ed.ok && !E.logotipo) ? '<section class="card card-b" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px;border-color:var(--sun)"><div style="flex:1;min-width:220px"><b>As facturas ainda saem sem o logótipo da escola.</b><div class="small muted">Carregue o logótipo e a morada para aparecerem em cada factura-recibo em PDF.</div></div><button class="btn sun" id="f-logo2">'+ic('image')+'Carregar logótipo</button></section>' : '';
-    $('#page').innerHTML=ph('Financeiro','Facturas e recibos', L.length? L.length+' facturas-recibo · '+mt(tot)+' recebidos.' : 'As facturas-recibo aparecem aqui quando houver pagamentos.', '<button class="btn" id="f-logo">'+(E.logotipo?'<img src="'+esc(E.logotipo)+'" alt="" style="width:20px;height:20px;object-fit:contain;border-radius:4px">':ic('image'))+'Logótipo e dados da factura</button>')+aviso+
+    $('#page').innerHTML=ph('Financeiro','Facturas e recibos', L.length? L.length+' facturas-recibo · '+mt(tot)+' recebidos.' : 'As facturas-recibo aparecem aqui quando houver pagamentos.', (S.papel==='Direccao'?'<button class="btn" id="f-num">'+ic('receipt')+'Numeração</button>':'')+'<button class="btn" id="f-logo">'+(E.logotipo?'<img src="'+esc(E.logotipo)+'" alt="" style="width:20px;height:20px;object-fit:contain;border-radius:4px">':ic('image'))+'Logótipo e dados da factura</button>')+aviso+
       (L.length? '<section class="card"><div class="tbl-wrap"><table><thead><tr><th>Documento</th><th>Data</th><th>Estudante</th><th>Método</th><th class="hide-sm">Referência</th><th class="r">Valor</th><th class="r">PDF</th></tr></thead><tbody>'+
         L.map(function(p){ var m=METODO[p.metodo]||[p.metodo,'#5A6A80']; return '<tr><td class="mono"><b>'+esc(p.documento||'—')+'</b></td><td class="num small">'+data(p.data)+'</td><td>'+esc(p.estudante)+'<div class="small muted mono">'+esc(p.numero||'')+'</div></td><td><span class="small" style="font-weight:700;color:'+m[1]+'">'+esc(m[0])+'</span></td><td class="mono small hide-sm">'+esc(p.transacao||p.referencia||'')+'</td><td class="r"><b class="num">'+mt(p.valor)+'</b>'+(p.multa?'<div class="small muted">multa '+mt(p.multa)+'</div>':'')+'</td><td class="r"><button class="btn sm" data-pdf="'+esc(p.id)+'" title="Descarregar a factura-recibo em PDF">'+ic('download')+'PDF</button></td></tr>'; }).join('')+'</tbody></table></div></section>'
         : vazio('receipt','Ainda sem facturas','Quando uma propina for paga por M-Pesa, e-Mola, cartão ou numerário, a factura-recibo aparece aqui.'));
-    $('#f-logo').onclick=dadosFactura; var l2=$('#f-logo2'); if(l2) l2.onclick=dadosFactura;
+    $('#f-logo').onclick=dadosFactura; var l2=$('#f-logo2'); if(l2) l2.onclick=dadosFactura; var fn=$('#f-num'); if(fn) fn.onclick=numeracaoFacturas;
     $$('[data-pdf]').forEach(function(b){ b.onclick=function(){ abrirRecibo(b.getAttribute('data-pdf')); }; });
   });
 }
@@ -1275,6 +1278,48 @@ function lerLogo(ficheiro, fim){
     img.src=fr.result;
   };
   fr.readAsDataURL(ficheiro);
+}
+/* v6.20: numeração das facturas-recibo (série e número inicial), só para a Direcção */
+function numeracaoFacturas(){
+  modal('<div class="modal-h"><h3>Numeração das facturas-recibo</h3></div><div class="modal-b" id="nm-b"><div class="small muted">A carregar…</div></div>'+
+    '<div class="modal-f"><button class="btn" data-fechar>Fechar</button><button class="btn pri" id="nm-ok" style="display:none">'+ic('save')+'Guardar numeração</button></div>');
+  api('/numeracao').then(function(r){
+    var cx=$('#nm-b'); if(!cx) return;
+    if(!r.ok){ cx.innerHTML=erroCaixa(r.erro); return; }
+    desenhar(r.numeracao);
+  });
+  function desenhar(N){
+    var cx=$('#nm-b'); if(!cx) return;
+    cx.innerHTML=
+      '<p class="small muted" style="margin:0 0 14px">Cada pagamento recebe um número seguido dentro da série. O número não se repete nem volta atrás.</p>'+
+      '<div class="frow" style="margin-bottom:14px"><div class="card card-b" style="flex:1;min-width:150px;padding:12px 14px"><div class="small muted">Último emitido em '+N.ano+'</div><b class="mono">'+esc(N.ultimo||'Ainda nenhum')+'</b></div>'+
+      '<div class="card card-b" style="flex:1;min-width:150px;padding:12px 14px;border-color:var(--pri)"><div class="small muted">Próximo número</div><b class="mono" id="nm-prox">'+esc(N.proximo)+'</b></div></div>'+
+      '<div class="frow"><label class="field">Série<input class="inp mono" id="nm-pre" maxlength="6" value="'+esc(N.prefixo)+'" placeholder="FR" style="text-transform:uppercase"></label>'+
+      '<label class="field">Número inicial em '+N.ano+'<input class="inp mono" id="nm-ini" inputmode="numeric" maxlength="6" value="'+(N.pode_mudar_inicio?N.inicio:'')+'" placeholder="'+(N.pode_mudar_inicio?'1':'já em uso')+'"'+(N.pode_mudar_inicio?'':' disabled')+'></label></div>'+
+      '<p class="small muted" style="margin:10px 0 0">'+(N.pode_mudar_inicio
+        ? 'A série <b class="mono">'+esc(N.prefixo)+'</b> ainda não tem documentos em '+N.ano+', por isso pode escolher o número em que começa. Por exemplo, se o livro de recibos antigo acabou no 350, comece no 351.'
+        : 'A série <b class="mono">'+esc(N.prefixo)+'</b> já tem '+N.emitidos+' documento'+(N.emitidos===1?'':'s')+' em '+N.ano+', por isso o número inicial já não pode mudar. Para recomeçar a contagem, escreva uma série nova (por exemplo <span class="mono">FRB</span>) e o número em que ela começa.')+'</p>'+
+      '<p class="small muted" style="margin:8px 0 0">O número da factura-recibo segue também para o Zumbo Cloud ou o Primavera, como referência do pagamento. A numeração do documento fiscal é a da série configurada nesse programa.</p>'+
+      (N.historico&&N.historico.length?'<div class="small" style="margin-top:14px"><b>Alterações feitas</b>'+N.historico.map(function(h){ return '<div class="muted" style="margin-top:4px">'+data(h.em)+' · '+esc(h.por||'')+' · série <span class="mono">'+esc(h.prefixo)+'</span> a começar no <span class="mono">'+esc(String(h.inicio))+'</span></div>'; }).join('')+'</div>':'')+
+      '<div id="nm-err" style="margin-top:12px"></div>';
+    var ok=$('#nm-ok'), pre=$('#nm-pre'), ini=$('#nm-ini'); ok.style.display='';
+    pre.oninput=function(){ var v=pre.value.trim().toUpperCase(); var mesma=v===N.prefixo; ini.disabled=mesma&&!N.pode_mudar_inicio; ini.placeholder=ini.disabled?'já em uso':'1'; if(ini.disabled) ini.value=''; };
+    ok.onclick=function(){ enviar(false); };
+    function enviar(confirmo){
+      var corpo={prefixo:pre.value.trim().toUpperCase()}; if(!ini.disabled && ini.value.trim()!=='') corpo.inicio=Number(ini.value.replace(/\s+/g,''));
+      if(confirmo) corpo.confirmo=true;
+      aGravar(ok,true); $('#nm-err').innerHTML='';
+      api('/numeracao-guardar',corpo).then(function(r){
+        aGravar(ok,false);
+        if(r.confirmar && r.resumo){
+          return GSD.confirmar('A partir de agora, o próximo pagamento sai com o número '+r.resumo.proximo+'. Depois de emitido o primeiro documento desta série, o número inicial já não pode ser mudado.', {titulo:'Mudar a numeração das facturas-recibo?', ok:'Sim, mudar'}).then(function(s){ if(s) enviar(true); });
+        }
+        if(!r.ok){ $('#nm-err').innerHTML=erroCaixa(r.erro); return; }
+        if(r.igual){ toast('A numeração já estava assim.'); return; }
+        toast('Numeração guardada. Próximo: '+r.numeracao.proximo); desenhar(r.numeracao);
+      });
+    }
+  }
 }
 function dadosFactura(){
   var E=S.dadosEscola||{}, logo=E.logotipo||'';
@@ -2039,6 +2084,14 @@ function pOnlineD(){
   $('#page').innerHTML='<div id="ga" style="max-width:1100px"></div>';
   if(S.ga) S.ga.parar();
   S.ga=GSAulas.montar($('#ga'),{api:api, papel:'direccao', aviso:toast});
+}
+/* ---------- calendário de testes (v6.21) ---------- */
+function pTestesD(){
+  if(typeof window.GSTestes==='undefined'){ $('#page').innerHTML=vazio('cal','Falta o ficheiro testes.js','Ponha o testes.js no site, ao lado da direccao.html.'); return; }
+  $('#page').innerHTML='<div id="gt" style="max-width:1000px"></div>';
+  if(S.gt) S.gt.parar();
+  S.gt=GSTestes.montar($('#gt'),{api:api, papel:'direccao', aviso:toast});
+  window.__gsSujo=function(){ return S.gt && S.gt.sujo(); };
 }
 /* ---------- chat das turmas (v5.14) ---------- */
 function pChats(){

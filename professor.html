@@ -12,6 +12,7 @@
 <title>Gescolar · Professor</title>
 <link rel="icon" href="logo.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="instalar.js" defer></script>
 <link rel="apple-touch-icon" href="icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
@@ -147,6 +148,7 @@ label.pt-it{cursor:pointer}
 <script src="chat.js" charset="utf-8"></script>
 <script src="planos.js" charset="utf-8"></script>
 <script src="aulas.js" charset="utf-8"></script>
+<script src="testes.js" charset="utf-8"></script>
 <script>
 (function(){
 'use strict';
@@ -160,6 +162,7 @@ var IC={car:'M5 17h14M6 17v2M18 17v2M3 13l2-6h14l2 6v4H3zM7.5 13h.01M16.5 13h.01
 IC.video='M23 7l-7 5 7 5V7zM3 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z';
 IC.plano='M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1zM8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 11h8M8 15h5';
 IC.chat='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z';
+IC.teste='M8 2v4M16 2v4M3 8h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 15l2 2 4-4';
 function ic(n,x){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" '+(x||'')+'><path d="'+IC[n]+'"/></svg>'; }
 function toast(m){ var t=document.createElement('div'); t.className='toast'; t.innerHTML='<i></i><span>'+esc(m)+'</span>'; $('#toasts').appendChild(t); setTimeout(function(){ t.remove(); },3600); }
 function vazio(i,t,s){ return '<div class="vazio"><div class="ic">'+ic(i)+'</div><b>'+esc(t)+'</b>'+esc(s)+'</div>'; }
@@ -200,7 +203,7 @@ function prepararOffline(d){
 
 var S={ d:null, aba:'inicio', par:'', tri:triActual(), ed:null, dia:0 };
 try{ var h=(location.hash||'').slice(1); if(h) S.aba=h; }catch(e){}
-var ABAS=[['inicio','Início','home'],['chamada','Chamada','list'],['notas','Notas','grade'],['horario','Horário','cal'],['online','Aulas','video'],['planos','Planos','plano'],['chat','Chat','chat'],['avisos','Avisos','mega']];
+var ABAS=[['inicio','Início','home'],['chamada','Chamada','list'],['notas','Notas','grade'],['testes','Testes','teste'],['horario','Horário','cal'],['online','Aulas','video'],['planos','Planos','plano'],['chat','Chat','chat'],['avisos','Avisos','mega']];
 function soInstrutor(){ var d=S.d; return !!(d && d.conducao && !d.turmas.length && !d.aulas.length); }
 function temESC(){ var d=S.d; return !!(d && d.turmas.some(function(t){ return t.esc; })); }
 function soESC(){ var d=S.d; return !!(d && d.turmas.length && d.turmas.every(function(t){ return t.esc; })); }
@@ -210,7 +213,7 @@ function abasP(){ var d=S.d; if(soInstrutor() || (temCodigo() && !d.turmas.lengt
   var L = d && d.conducao ? ABAS.slice(0,4).concat([['praticas','Práticas','car']]).concat(temCodigo()?[['codigo','Código','book']]:[]).concat(ABAS.slice(4)) : ABAS.slice();
   if(temESC()) L.splice(1,0,['diario','Diário','book']);
   return L; }
-function sujo(){ return (S.ed && S.ed.sujo()) || (S.ch && S.ch.sujo()) || !!(S.di && S.di.sujo); }
+function sujo(){ return (S.ed && S.ed.sujo()) || (S.ch && S.ch.sujo()) || !!(S.di && S.di.sujo) || !!(S.gt && S.gt.sujo()); }
 window.addEventListener('beforeunload',function(e){ if(sujo()){ e.preventDefault(); e.returnValue=''; } });
 
 function carregar(){
@@ -231,9 +234,9 @@ function casca(){
   $('#sair').onclick=function(){ return GSD.se(sujo(), function(){ return 'Tem notas por guardar. Sair mesmo assim?'; }).then(function(_ok){ if(!_ok) return; var n=OFF?OFF.estado().pendentes:0; return GSD.se(n, function(){ return 'Tem '+n+' alteração(ões) por enviar. Ficam guardadas neste aparelho e seguem quando voltar a entrar com internet. Sair mesmo assim?'; }).then(function(_ok){ if(!_ok) return; sair(); }.bind(this));}.bind(this));};
   $$('[data-aba]').forEach(function(b){ b.onclick=function(){ ir(b.getAttribute('data-aba')); }; });
   if(!abasP().some(function(a){ return a[0]===S.aba; })) S.aba='inicio';
-  ({inicio:soInstrutor()?pInicioInstrutor:pInicio,chamada:pChamada,notas:pNotas,horario:pHorario,avisos:pAvisos,praticas:pPraticas,diario:pDiario,codigo:pCodigoProf,chat:pChat,planos:pPlanos,online:pOnline}[S.aba]||pInicio)();
+  ({inicio:soInstrutor()?pInicioInstrutor:pInicio,chamada:pChamada,notas:pNotas,horario:pHorario,avisos:pAvisos,praticas:pPraticas,diario:pDiario,codigo:pCodigoProf,chat:pChat,planos:pPlanos,online:pOnline,testes:pTestes}[S.aba]||pInicio)();
 }
-function ir(a){ return GSD.se(a!==S.aba && sujo(), function(){ return 'Tem notas por guardar. Sair desta página mesmo assim?'; }).then(function(_ok){ if(!_ok) return; if(a!=='notas') S.ed=null; if(a!=='chamada') S.ch=null; if(a!=='diario') S.di=null; S.aba=a; try{ history.replaceState(null,'','#'+a); }catch(e){} casca(); window.scrollTo(0,0); }.bind(this));}
+function ir(a){ return GSD.se(a!==S.aba && sujo(), function(){ return 'Tem notas por guardar. Sair desta página mesmo assim?'; }).then(function(_ok){ if(!_ok) return; if(a!=='notas') S.ed=null; if(a!=='chamada') S.ch=null; if(a!=='diario') S.di=null; if(a!=='testes' && S.gt){ S.gt.parar(); S.gt=null; } S.aba=a; try{ history.replaceState(null,'','#'+a); }catch(e){} casca(); window.scrollTo(0,0); }.bind(this));}
 
 function aulaHtml(a, agora, comChamada){ return '<div class="aula'+(agora?' agora':'')+'"><div class="hr">'+a.i+'<br>'+a.f+'</div><div class="barra" style="background:'+esc(a.cor)+'"></div><div class="tx"><b>'+esc(a.disciplina)+' · '+esc(a.turma)+(agora?' <span class="pill info">Agora</span>':'')+'</b><small>'+esc(a.sala||'Sala da turma')+'</small></div>'+
   (comChamada?'<button class="btn sm '+(a.chamada?'':'pri')+'" style="align-self:center" data-ch="'+esc(a.turma_id+'|'+a.tempo)+'">'+(a.chamada?ic('check')+'Feita':'Chamada')+'</button>':'')+'</div>'; }
@@ -321,6 +324,14 @@ function pNotas(){
   }
 }
 
+
+/* ================= TESTES (v6.21) ================= */
+function pTestes(){
+  if(typeof window.GSTestes==='undefined'){ $('#pg').innerHTML=vazio('teste','Falta o ficheiro testes.js no site','Avise a Direcção.'); return; }
+  $('#pg').innerHTML='<div id="gt"></div>';
+  if(S.gt) S.gt.parar();
+  S.gt=GSTestes.montar($('#gt'),{api:api, papel:'professor', aviso:toast});
+}
 
 /* ================= DIÁRIO (ESCOLINHA) ================= */
 var EMO={'Bem-disposto':'😊','Calmo':'🙂','Agitado':'😤','Choroso':'😢','Doente':'🤒'};
